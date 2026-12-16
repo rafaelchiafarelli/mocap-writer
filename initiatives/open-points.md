@@ -33,6 +33,8 @@ numbered `S1`, `S2` per scene; "needs review" not stored
 
 - **workflow-link** (planned 2026-10-31), after `mocap-contracts`
   `v0.8.0` (`workflow-records`).
+- **visual-references** (planned 2026-12-15): the `thumbnails` epic needs
+  only its order decided (below).
 
 Rafael, 2026-10-31: finish every open initiative in one stretch; gates
 that wait only on him are waived ("waive and close"); bugs are fixed only
@@ -41,6 +43,10 @@ was done on 2026-10-31.
 
 ## Decisions for Rafael
 
+- **visual-references** — four decisions: its order with workflow-link,
+  the library as a film root, going online only on Search, and personal
+  references as inspiration, not assets
+  (`visual-references/visual-references.md`).
 - **Versioning** — what a version of the film is and where each part
   of the workflow records it (`mocap-studio` `initiatives/versioning/versioning.md`).
 
