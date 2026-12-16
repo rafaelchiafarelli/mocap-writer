@@ -28,4 +28,6 @@ code: `../trelby.process.md` and a `CLAUDE.md` in each folder.
 
 13. **versioning** — one versioning system for the whole workflow; it crosses repositories, so it moved to `mocap-studio` `initiatives/versioning/` (2026-11-03)
 
+14. **visual-references** — the film's images while writing: pictures in the bible form and for the cursor's scene, the preview of a `.blend`, a library of reusable items and a Poly Haven search (planned 2026-12-15; needs film-bible, done; its place before or after workflow-link is Rafael's decision)
+
 `film-bible` needs `fountain-native/scenes` (scene numbers). `preprod-link` needs `film-bible`. `film-bible`, `preprod-link` and `fountain-native/settings/1` (per-script settings, was io/2) need `file-format/layout/1`. `pdf-import`, `editor-ux` and `spellcheck` need nothing.
