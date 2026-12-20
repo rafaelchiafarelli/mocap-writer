@@ -45,10 +45,13 @@ else in Mocap Studio is parked. Review of the state that day:
 
 Proposed order (each line becomes an initiative only after Rafael agrees):
 
-1. **safe-writing** (new) — autosave of the open script and timed backup
-   copies of the film root, restored on the next start. Decisions for
-   Rafael: interval, how many copies, where they go (inside the film root
-   or on G:), whether a backup is a git commit of the film root.
+1. **safe-writing** (new) — autosave of the open script **every 5
+   minutes** (Rafael, 2026-12-20), restored on the next start, and backup
+   copies. Only `script.fountain` waits for Save: the bible, annotations
+   and settings are written at once on each change
+   (`trelby.process.md`). Still open for Rafael: what the backup copies
+   hold (the script alone, or the whole film root), how many are kept,
+   where they go, whether a backup is a git commit of the film root.
 2. **daily-use clone** (setup, no code) — the shortcut runs this clone's
    checked-out branch, so a session working here changes the editor Rafael
    writes with. Proposed: a separate clone kept on `dev` only for writing,
@@ -63,7 +66,7 @@ Proposed order (each line becomes an initiative only after Rafael agrees):
 
 Parked: **workflow-link** (12) needs the `mocap-preprod` agents, parked on
 2026-12-20 for token cost; **versioning** (13) crosses repositories.
-The storyboard (`mocap-previz`) reads the writer's film root: shots are
+The storyboard (`mocap-studio/mocap-storyboard/` since 2026-12-20) reads the writer's film root: shots are
 annotations (`annotations/`), so it needs nothing new from the writer to
 start.
 
