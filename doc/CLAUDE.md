@@ -27,7 +27,7 @@ build step); open `architecture/index.html` in a browser.
   (Rafael, 2026-12-20): opening, what Save covers, element keys, Enter/Tab
   table, navigation, and what only mocap-writer has (permanent scene
   numbers, acts, the bible, capitalized props, annotations and shots, Sync
-  to spec and review, pt-BR spelling, the Fountain codes); A4 landscape
+  to spec and review, pt-BR spelling, the Fountain codes) and autosave; A4 landscape
   when printed. Written from the code at the 2026-12-20 `dev`.
 - `architecture.md` — the architecture overview for AI agents: the map
   (parts, what each holds, its files, what it hands to whom) and one
@@ -63,7 +63,8 @@ build step); open `architecture/index.html` in a browser.
   Built at commit 959bc3c, updated after the 2026-10-31 bug fixes.
 - `cheatsheet.html` is user documentation like the manual, but it names
   keys and menus: a change to a shortcut, a menu or the Enter/Tab table
-  updates it in the same commit. It still says there is no autosave.
+  updates it in the same commit. Its autosave paragraph changes with
+  safe-writing (the backups will be added there).
 - The pages load Google Fonts; offline they fall back to the system fonts.
 
 ## Touchpoints

@@ -1,13 +1,13 @@
 ## 1. The film snapshot
 
 - **Type:** code
-- **Depends on:** decisions 1 and 2 of `safe-writing.md`
+- **Depends on:** decisions 1 and 2 of `safe-writing.md` (inside the film root, 20 kept)
 - **Contract:**
   - In: an open `Film`
   - Requires: a module with no wx, `trelby/backups.py`:
     `snapshot(film, reason)` → one zip named
-    `<yyyymmddThhmmss>-<reason>.zip` in the backups folder (decision 1;
-    inside the film root it is a `backups` part added with
+    `<yyyymmddThhmmss>-<reason>.zip` in the backups folder (decision 1:
+    inside the film root, a `backups` part added with
     `Film.addPart`, owner `writer`) holding every file of the film root
     by its relative path, **except**: the backups folder itself, pictures
     and `.blend` files (by extension, the list in the module), and any
