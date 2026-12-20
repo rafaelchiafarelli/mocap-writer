@@ -6,6 +6,9 @@
 # A copy is two files in <confDir>/autosave/: <name>.fountain (the text)
 # and <name>.json (the script's real path or the untitled tab's key, the
 # time, and the sha256 of the file on disk when the copy was taken).
+# A copy still there when a script is opened (or, untitled, at start) was
+# left by a run that did not close normally: pending / untitledPending
+# find it, the editor offers it back (safe-writing/autosave/2).
 
 import datetime
 import hashlib
@@ -122,3 +125,70 @@ def clear(confDir, scriptPath, untitledKey=None):
             p.unlink()
         except FileNotFoundError:
             pass
+
+
+# a recovery copy left by a run that did not close normally: its text, the
+# time it was taken (ISO, local), and stale when the file on disk changed
+# since then (saved elsewhere or by another program)
+class Pending:
+    def __init__(self, text, time, stale, untitledKey=None):
+        self.text = text
+        self.time = time
+        self.stale = stale
+        self.untitledKey = untitledKey
+
+    # the time for a message: "2026-12-20 14:35", or "?" if unknown
+    def when(self):
+        try:
+            return datetime.datetime.fromisoformat(self.time).strftime(
+                "%Y-%m-%d %H:%M"
+            )
+        except (TypeError, ValueError):
+            return "?"
+
+
+def _readInfo(path):
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+# the copy of scriptPath to offer back, or None: no copy, an unreadable
+# one, or one whose text is the file's (nothing would be recovered)
+# (safe-writing/autosave/2)
+def pending(confDir, scriptPath):
+    try:
+        text = recoveryPath(confDir, scriptPath).read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return None
+
+    try:
+        disk = Path(scriptPath).read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        disk = None
+
+    if text == disk:
+        return None
+
+    info = _readInfo(infoPath(confDir, scriptPath))
+
+    return Pending(text, info.get("time"), info.get("savedHash") != fileHash(scriptPath))
+
+
+# the copies of untitled tabs left behind, oldest first: [Pending] with
+# their keys (safe-writing/autosave/2)
+def untitledPending(confDir):
+    ret = []
+
+    for info in sorted(folder(confDir).glob("untitled-*.json")):
+        key = info.stem[len("untitled-") :]
+
+        try:
+            text = recoveryPath(confDir, None, key).read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            continue
+
+        ret.append(Pending(text, _readInfo(info).get("time"), False, key))
+
+    return sorted(ret, key=lambda p: p.time or "")

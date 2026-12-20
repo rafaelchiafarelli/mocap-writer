@@ -159,10 +159,20 @@ class MyCtrl(wx.Control):
         if sp is None:
             return
 
+        # unsaved changes left by a run that did not close normally: the
+        # tab opens with them, changed, before the film's settings are
+        # applied to it (safe-writing/autosave/2)
+        recovered = self.askRecovery(fileName)
+        if recovered is not None:
+            sp = fountain.load(recovered, self.gd.cfgGl)
+
         self.clearVars()
         self.sp = sp
         self.setFile(fileName)
         self.refreshCache()
+
+        if recovered is not None:
+            self.sp.markChanged(True)
 
         # saved cursor position might be anywhere, so we can't just
         # display the first page
@@ -179,6 +189,43 @@ class MyCtrl(wx.Control):
                 + msg,
                 _("Scene numbers"),
             )
+
+    # the recovery copy of fileName to open instead of the file, or None:
+    # asks once when a copy is pending; Discard deletes it. ask(text) ->
+    # True to recover (the question as a dialog unless given, for tests)
+    # (safe-writing/autosave/2)
+    def askRecovery(self, fileName, ask=None):
+        p = autosave.pending(misc.confPath, fileName)
+        if p is None:
+            return None
+
+        msg = _(
+            "{} has unsaved changes from {}: the writer did not close "
+            "normally.\n\nRecover them? The script opens with them, not "
+            "saved yet. No deletes them."
+        ).format(os.path.basename(fileName), p.when())
+
+        if p.stale:
+            msg += "\n\n" + _(
+                "The file was changed after that copy was taken: recovering "
+                "puts the copy's text in place of the file's."
+            )
+
+        if ask is None:
+            ask = lambda m: wx.MessageBox(
+                m, _("Recover unsaved changes"), wx.YES_NO | wx.ICON_QUESTION,
+                self.gd.mainFrame,
+            ) == wx.YES
+
+        if ask(msg):
+            return p.text
+
+        try:
+            autosave.clear(misc.confPath, fileName)
+        except OSError:
+            pass
+
+        return None
 
     # a .fountain file -> Screenplay, or None after telling the user why
     # options: the Import -> Fountain options (fountain.importOptions

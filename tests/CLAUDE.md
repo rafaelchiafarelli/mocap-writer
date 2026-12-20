@@ -1,7 +1,7 @@
 # tests — pytest suite for the screenplay model, import and reports
 
 **Role:** Unit tests that run without a display: they build `Screenplay`
-objects directly and never create the wx GUI. 471 tests.
+objects directly and never create the wx GUI. 475 tests.
 **Entry points:** `docker/test.sh [pytest args]` (the Mocap Studio way: runs
 `python -m pytest` in the `mocap-writer` image, `docker/test.sh:10-12`).
 **Inputs → Outputs:** `tests/fixtures/*` → pass/fail.
@@ -294,7 +294,13 @@ objects directly and never create the wx GUI. 471 tests.
   cleared, a folder that cannot be written is reported in the title note,
   not raised; `MyCtrl.clearAutosave` after a Save As; the 5-minute
   default. The timer itself checked through the real window with a
-  1-minute setting (2026-12-20).
+  1-minute setting (2026-12-20). safe-writing/autosave/2: `pending` (no
+  copy, the file's own text, a newer copy, a stale one), `untitledPending`
+  oldest first; `MyCtrl.askRecovery` (recover keeps the copy, decline
+  deletes it, the stale warning, no question without a copy) and
+  `MyFrame.offerUntitledRecovery` declined on fake objects. Both questions
+  checked through the real window with a crashed run's copies
+  (2026-12-20).
 - `test_saveall.py` — `MyFrame.saveAll` on fake tabs: every modified tab
   is saved, and one left unsaved (Save As cancelled) calls the exit off.
 - `test_wxnames.py` — every `wx.<name>` used in `trelby/` exists in the
