@@ -43,7 +43,8 @@ was done on 2026-10-31.
 
 ## Decisions for Rafael
 
-- **Plan from 2026-12-20** — safe-writing (autosave, backups), a
+- **Plan from 2026-12-20** — safe-writing (autosave every 5 min decided;
+  what the backups hold is open), a
   daily-use clone, the order of the rest (`README.md`, "Plan from
   2026-12-20").
 
