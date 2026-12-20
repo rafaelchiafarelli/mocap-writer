@@ -23,6 +23,12 @@ build step); open `architecture/index.html` in a browser.
 - `html-stylesheet-deb.xsl` — the same for Debian / Ubuntu's path;
   `manual.py` picks it when `/usr/share/sgml/docbook/stylesheet/xsl/`
   exists (the Docker image).
+- `cheatsheet.html` — one-page cheat sheet for the writer, in pt-BR
+  (Rafael, 2026-12-20): opening, what Save covers, element keys, Enter/Tab
+  table, navigation, and what only mocap-writer has (permanent scene
+  numbers, acts, the bible, capitalized props, annotations and shots, Sync
+  to spec and review, pt-BR spelling, the Fountain codes); A4 landscape
+  when printed. Written from the code at the 2026-12-20 `dev`.
 - `architecture.md` — the architecture overview for AI agents: the map
   (parts, what each holds, its files, what it hands to whom) and one
   section per layer (model, editor, Fountain and numbers, film root,
@@ -55,6 +61,9 @@ build step); open `architecture/index.html` in a browser.
   as-built docs in the same commit, and the online copy is republished
   from `architecture/` (`mocap-workflow` skill, "As-built documentation").
   Built at commit 959bc3c, updated after the 2026-10-31 bug fixes.
+- `cheatsheet.html` is user documentation like the manual, but it names
+  keys and menus: a change to a shortcut, a menu or the Enter/Tab table
+  updates it in the same commit. It still says there is no autosave.
 - The pages load Google Fonts; offline they fall back to the system fonts.
 
 ## Touchpoints
