@@ -30,7 +30,7 @@ code: `../trelby.process.md` and a `CLAUDE.md` in each folder.
 
 14. **visual-references** — the film's images while writing: pictures in the bible form and for the cursor's scene, the preview of a `.blend`, a library of reusable items and a Poly Haven search (planned 2026-12-15; needs film-bible, done; its place before or after workflow-link is Rafael's decision)
 
-15. **safe-writing** — no writing lost: a recovery copy of the script every 5 minutes, offered back after a crash, and text-only copies of the whole film root in rotation (planned 2026-12-20; four decisions open in `safe-writing/safe-writing.md`)
+15. **safe-writing** — no writing lost: a recovery copy of the script every 5 minutes, offered back after a crash, and text-only copies of the whole film root in rotation (planned 2026-12-20, under way; decisions in `safe-writing/safe-writing.md`)
 
 ## Plan from 2026-12-20 (proposed, waits for Rafael)
 
@@ -50,8 +50,9 @@ Proposed order (each line becomes an initiative only after Rafael agrees):
 1. **safe-writing** — planned 2026-12-20 as initiative 15: autosave
    every 5 minutes as a recovery copy (never the real Save, which numbers
    scenes and can stop to ask), backups of the whole film root without
-   pictures or `.blend` (option B, Rafael 2026-12-20). Open: where the
-   backups go, how many, when a copy is taken, restoring from the writer.
+   pictures or `.blend` (option B, Rafael 2026-12-20). Decided the same
+   day: backups in the film root, 20 kept, on Open film and on Save,
+   restored by hand.
 2. **daily-use clone** (setup, no code) — the shortcut runs this clone's
    checked-out branch, so a session working here changes the editor Rafael
    writes with. Proposed: a separate clone kept on `dev` only for writing,
