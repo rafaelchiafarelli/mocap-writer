@@ -31,6 +31,8 @@ numbered `S1`, `S2` per scene; "needs review" not stored
 
 ## Ready to implement
 
+- **safe-writing** (planned 2026-12-20): the `autosave` epic needs no
+  decision; `backups` waits for decisions 1-3.
 - **workflow-link** (planned 2026-10-31), after `mocap-contracts`
   `v0.8.0` (`workflow-records`).
 - **visual-references** (planned 2026-12-15): the `thumbnails` epic needs
@@ -43,11 +45,11 @@ was done on 2026-10-31.
 
 ## Decisions for Rafael
 
-- **Plan from 2026-12-20** — safe-writing (autosave every 5 min decided;
-  what the backups hold is open), a
-  daily-use clone, the order of the rest (`README.md`, "Plan from
-  2026-12-20").
-
+- **safe-writing** — four decisions: where the backups go, how many,
+  when a copy is taken, restoring from the writer
+  (`safe-writing/safe-writing.md`).
+- **Plan from 2026-12-20** — a daily-use clone; the order of the rest
+  (`README.md`, "Plan from 2026-12-20").
 - **visual-references** — four decisions: its order with workflow-link,
   the library as a film root, going online only on Search, and personal
   references as inspiration, not assets
