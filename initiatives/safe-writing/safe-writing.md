@@ -24,8 +24,8 @@ Rafael made it the project's main line that day.
   bible.
 - **Autosave never runs the real Save.** Save numbers scenes and can stop
   to ask "Renumber all scenes?" (`MyCtrl.numberScenes`,
-  `trelby/trelbyctrl.py:346`), rewrites the title block and renames
-  records (`MyCtrl.saveFile`, `trelby/trelbyctrl.py:209`). Every 5 minutes
+  `trelby/trelbyctrl.py:354`), rewrites the title block and renames
+  records (`MyCtrl.saveFile`, `trelby/trelbyctrl.py:213`). Every 5 minutes
   that would interrupt typing and change numbers by itself. Autosave
   writes a recovery copy instead; the script file changes only on Save.
 - Writing comes first: autosave and backups never hold up typing; a
