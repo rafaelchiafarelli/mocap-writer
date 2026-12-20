@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>mocap-writer — cola</title>
+<style>
+  @page { size: A4 landscape; margin: 9mm; }
+  :root { --ink:#1d1d1f; --mute:#5f6368; --line:#d9d9de; --accent:#7a3e9d; --key:#f2f2f5; }
+  * { box-sizing: border-box; }
+  body { font: 12.5px/1.38 "Segoe UI", system-ui, sans-serif; color: var(--ink); margin: 18px auto; max-width: 1400px; padding: 0 16px; }
+  header { display:flex; align-items:baseline; gap:16px; border-bottom:2px solid var(--accent); padding-bottom:6px; margin-bottom:10px; }
+  header h1 { font-size:20px; margin:0; }
+  header p { margin:0; color:var(--mute); }
+  .cols { columns: 3 340px; column-gap: 22px; }
+  section { break-inside: avoid; margin: 0 0 12px; }
+  h2 { font-size:13.5px; margin:0 0 4px; color:var(--accent); text-transform:uppercase; letter-spacing:.04em; }
+  h2 small { text-transform:none; letter-spacing:0; color:var(--mute); font-weight:normal; }
+  table { border-collapse:collapse; width:100%; }
+  td, th { padding:2px 4px; vertical-align:top; border-bottom:1px solid var(--line); text-align:left; }
+  th { font-weight:600; color:var(--mute); font-size:11.5px; }
+  td:first-child { white-space:nowrap; }
+  kbd { font: 11.5px/1 ui-monospace, Consolas, monospace; background:var(--key); border:1px solid #c9c9d1; border-bottom-width:2px; border-radius:4px; padding:1px 4px; }
+  code { font: 11.5px ui-monospace, Consolas, monospace; background:var(--key); padding:0 3px; border-radius:3px; }
+  .m { font-weight:600; }
+  ul { margin:2px 0 0; padding-left:16px; }
+  li { margin:1px 0; }
+  .warn { border:1.5px solid #c0392b; background:#fdecea; padding:6px 8px; border-radius:6px; }
+  .note { color:var(--mute); font-size:11.5px; }
+  .star::before { content:"★ "; color:var(--accent); }
+  @media print { body { margin:0; max-width:none; padding:0; font-size:11px; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>mocap-writer — cola</h1>
+  <p>Os menus do programa estão em inglês: aparecem aqui como estão na tela. <span class="star"></span>marca o que é só do mocap-writer (não existe no Trelby original).</p>
+</header>
+
+<div class="cols">
+
+<section>
+  <h2>Abrir</h2>
+  <ul>
+    <li>Ícone <span class="m">mocap-writer</span> na Área de Trabalho ou no Menu Iniciar (uns 20 s). As janelas de arquivo começam no G:.</li>
+    <li><span class="star"></span><span class="m">File → Open film…</span> abre a pasta de um filme (roteiro + bíblia + anotações).</li>
+    <li><span class="star"></span><span class="m">File → New film…</span> cria um filme novo. <span class="m">Import into film…</span> traz um PDF ou outro roteiro e já cria o filme, guarda o original em <code>source/</code> e oferece montar a bíblia.</li>
+    <li>Não abriu? Veja o log <code>~/.cache/mocap-writer/launch.log</code> no WSL.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>Salvar <small>— leia isto</small></h2>
+  <div class="warn">
+    <b>Só o texto do roteiro espera o <kbd>Ctrl</kbd>+<kbd>S</kbd>.</b> Bíblia, anotações, folha de rosto e configurações vão para o disco <b>na hora</b>.
+    Ainda <b>não existe salvamento automático</b> (planejado: a cada 5 min). Salve sempre.
+  </div>
+  <p class="note">File → Revert recarrega o roteiro do disco (perde o que não foi salvo).</p>
+</section>
+
+<section>
+  <h2>Tipos de elemento</h2>
+  <table>
+    <tr><td><kbd>Alt</kbd>+<kbd>S</kbd></td><td>Cena (cabeçalho)</td><td><kbd>Alt</kbd>+<kbd>A</kbd></td><td>Ação</td></tr>
+    <tr><td><kbd>Alt</kbd>+<kbd>C</kbd></td><td>Personagem</td><td><kbd>Alt</kbd>+<kbd>D</kbd></td><td>Diálogo</td></tr>
+    <tr><td><kbd>Alt</kbd>+<kbd>P</kbd></td><td>Parêntese</td><td><kbd>Alt</kbd>+<kbd>T</kbd></td><td>Transição</td></tr>
+    <tr><td><kbd>Alt</kbd>+<kbd>N</kbd></td><td>Nota</td><td><kbd>Alt</kbd>+<kbd>B</kbd></td><td><span class="star"></span>Quebra de ato</td></tr>
+  </table>
+  <p class="note">Plano (Shot) não tem atalho: botão direito → Element type. Digitar <code>INT.</code> ou <code>EXT.</code> sozinho vira Cena; <code>(</code> sozinho num Diálogo vira Parêntese. Quebra de linha dentro do elemento: <kbd>Ctrl</kbd>+<kbd>Enter</kbd> ou <kbd>Shift</kbd>+<kbd>Enter</kbd>.</p>
+</section>
+
+<section>
+  <h2>Enter e Tab</h2>
+  <table>
+    <tr><th>em</th><th>Enter →</th><th>Tab (linha nova)</th><th>Tab (converte)</th></tr>
+    <tr><td>Cena</td><td>Ação</td><td>Personagem</td><td>Ação</td></tr>
+    <tr><td>Ação</td><td>Ação</td><td>Personagem</td><td>Personagem</td></tr>
+    <tr><td>Personagem</td><td>Diálogo</td><td>Parêntese</td><td>Diálogo</td></tr>
+    <tr><td>Diálogo</td><td>Personagem</td><td>Ação</td><td>Cena</td></tr>
+    <tr><td>Parêntese</td><td>Diálogo</td><td>Ação</td><td>Ação</td></tr>
+    <tr><td>Transição</td><td>Cena</td><td>Transição</td><td>Ação</td></tr>
+    <tr><td>Quebra de ato</td><td>Cena</td><td>Ação</td><td>Ação</td></tr>
+  </table>
+  <p class="note"><kbd>Shift</kbd>+<kbd>Tab</kbd> volta no ciclo. A tabela muda em File → Settings → Change → Elements.</p>
+</section>
+
+<section>
+  <h2>Andar e editar</h2>
+  <table>
+    <tr><td><kbd>Alt</kbd>+<kbd>G</kbd></td><td>ir para a cena (pelo número)</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>G</kbd></td><td>ir para a página</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>A</kbd></td><td><b>seleciona a cena</b> (não o roteiro todo: esse é Edit → Select all)</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>F</kbd></td><td>localizar e substituir (filtra por tipo de elemento)</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Y</kbd></td><td>desfazer / refazer</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>+</kbd> <kbd>-</kbd> <kbd>0</kbd></td><td><span class="star"></span>zoom 50–300 % (também <kbd>Ctrl</kbd>+roda). Não muda o PDF.</td></tr>
+    <tr><td><kbd>F11</kbd></td><td>tela cheia</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>P</kbd></td><td>imprimir (gera PDF)</td></tr>
+  </table>
+  <p class="note">View → Draft / Layout / Side by side. <span class="star"></span>View → Dark theme.</p>
+</section>
+
+<section>
+  <h2><span class="star"></span>Números de cena permanentes</h2>
+  <ul>
+    <li>O número aparece à esquerda do cabeçalho e <b>nunca muda</b>. Tudo (bíblia, anotações) aponta para ele.</li>
+    <li><code>(12.A)</code> = número que a cena vai ganhar quando você terminar o cabeçalho. <code>?</code> = não cabe número ali.</li>
+    <li>Cena nova entre a 12 e a 13 vira <code>12.A</code>. Cena apagada fica como <code>OMITTED</code> no roteiro.</li>
+    <li>Clicar no número só mostra um aviso: não dá para editá-lo.</li>
+    <li><span class="m">Script → Renumber all scenes…</span> renumera tudo e tira os OMITTED. Use só antes de distribuir uma versão.</li>
+    <li>Cena movida <b>e</b> editada ao mesmo tempo conta como nova: as fichas ficam no número antigo.</li>
+  </ul>
+</section>
+
+<section>
+  <h2><span class="star"></span>Atos</h2>
+  <p>Linha de quebra de ato (<kbd>Alt</kbd>+<kbd>B</kbd>) com o nome do ato. Não sai na impressão. O painel à direita mostra cada ato, quantas cenas tem e onde o cursor está.</p>
+</section>
+
+<section>
+  <h2><span class="star"></span>Bíblia do filme <small>— <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>B</kbd></small></h2>
+  <ul>
+    <li>Árvore com Sets, Characters, Props, Wardrobe. Botões New / New child / Rename / Delete. Arraste para mudar o pai.</li>
+    <li>Ficha embaixo da árvore: o valor salva ao sair do campo ou com <kbd>Enter</kbd>. Arquivos: <span class="m">Add…</span> ou arraste para o campo.</li>
+    <li>Botão de estado de cada valor: <code>script</code> (está no roteiro), <code>ok</code> (você aprovou), <code>proposal</code> (sugestão de agente), <code>TBD</code> (a definir).</li>
+    <li>Linha acima da ficha: a cena do cursor e o que está ligado a ela. <span class="m">This scene…</span> marca cenários, personagens e objetos da cena.</li>
+    <li><span class="m">Scenes…</span> na ficha: liga o item às cenas. Figurino: <span class="m">Worn by</span> (personagem + cenas).</li>
+    <li><span class="m">From script…</span>: Link scenes to sets · Find props · Find characters · Review all… · Wardrobe gaps (personagem sem figurino numa cena).</li>
+    <li>Botão direito no item: Copy · Copy to another film…</li>
+    <li>Primeiro item da árvore: <span class="m">Front matter</span> = folha de rosto, visão geral, pitch e argumento (marque Include this page para imprimir).</li>
+  </ul>
+</section>
+
+<section>
+  <h2><span class="star"></span>Objetos em MAIÚSCULAS</h2>
+  <p>Na Ação, palavras seguidas todas em maiúsculas (<code>FACA DE PÃO</code>) ficam sublinhadas: são objetos candidatos. <span class="m">From script → Find props</span> oferece criar ou ligar cada um. O que não for objeto, marque “not a prop” e ele não volta.</p>
+</section>
+
+<section>
+  <h2><span class="star"></span>Anotações e planos</h2>
+  <table>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>A</kbd></td><td>anotar o trecho selecionado (ou o elemento do cursor)</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>N</kbd></td><td>mostrar / esconder anotações</td></tr>
+  </table>
+  <ul>
+    <li>Ficam <b>fora</b> do texto do roteiro, presas à cena e à frase. Se a frase some, vão para o elemento ou para a cena.</li>
+    <li>Tipo <b>shot</b> = plano, numerado <code>S1</code>, <code>S2</code>… por cena (é o que o storyboard lê).</li>
+    <li>Script → Annotations here… (as do cursor) · Unattached annotations… (as que perderam o lugar).</li>
+  </ul>
+</section>
+
+<section>
+  <h2><span class="star"></span>Para agentes e storyboard</h2>
+  <ul>
+    <li><kbd>F5</kbd> <span class="m">Sync to spec</span>: mostra o que mudou desde a última vez, por cena. <span class="m">Accept</span> grava o índice de cenas que os outros programas leem.</li>
+    <li><span class="m">Script → Review proposals…</span>: <kbd>A</kbd> aprova · <kbd>R</kbd> rejeita · <kbd>E</kbd>/<kbd>Enter</kbd> edita · <kbd>Ctrl</kbd>+<kbd>A</kbd> todas.</li>
+  </ul>
+</section>
+
+<section>
+  <h2><span class="star"></span>Português</h2>
+  <p>Corretor pt-BR: escolha a língua em File → Settings → Change → Misc (Spell checker language). Tools → Spell checker passa pelo roteiro.</p>
+</section>
+
+<section>
+  <h2>Relatórios e saídas</h2>
+  <p>Reports: script, cena, locação, personagem, gráfico de diálogos. File → Export: PDF, RTF, Final Draft, HTML, Fountain, texto. Tools: Compare scripts, PDFs com marca d’água.</p>
+</section>
+
+<section>
+  <h2><span class="star"></span>Fountain <small>— se editar o .fountain fora do writer</small></h2>
+  <table>
+    <tr><td><code>INT. SALA - DIA #12#</code></td><td>cena com número</td></tr>
+    <tr><td><code>.OMITTED #12#</code></td><td>cena apagada</td></tr>
+    <tr><td><code># Ato 2</code></td><td>quebra de ato</td></tr>
+    <tr><td><code>[[texto]]</code></td><td>nota</td></tr>
+    <tr><td><code>[[IMPORT: …]]</code></td><td>ponto duvidoso de um PDF importado</td></tr>
+    <tr><td><code>CLOSE NO ROSTO</code>␣␣</td><td>plano: maiúsculas + 2 espaços no fim</td></tr>
+  </table>
+</section>
+
+</div>
+<p class="note">Feita em 2026-12-20 a partir do código (dev). Fonte: <code>mocap-writer/doc/cheatsheet.html</code>.</p>
+</body>
+</html>

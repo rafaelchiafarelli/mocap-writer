@@ -114,6 +114,8 @@ written with the `mocap_contracts` package.
 - Settings: `~/.config/mocap-writer` on the host (global config, window
   state, recent files, the personal dictionary).
 
+Cheat sheet (pt-BR, one page): `doc/cheatsheet.html`.
+
 How it is built: `doc/architecture/index.html` (for people) and
 `doc/architecture.md` (for AI agents). Planning lives in `initiatives/`,
 process in `.claude/skills/mocap-workflow/`.
