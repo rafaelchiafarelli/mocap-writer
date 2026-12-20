@@ -30,4 +30,41 @@ code: `../trelby.process.md` and a `CLAUDE.md` in each folder.
 
 14. **visual-references** — the film's images while writing: pictures in the bible form and for the cursor's scene, the preview of a `.blend`, a library of reusable items and a Poly Haven search (planned 2026-12-15; needs film-bible, done; its place before or after workflow-link is Rafael's decision)
 
+## Plan from 2026-12-20 (proposed, waits for Rafael)
+
+On 2026-12-20 Rafael made the writer the project's main line: a healthy
+machine for writing his scripts, with the storyboard second. Everything
+else in Mocap Studio is parked. Review of the state that day:
+
+- **Done:** initiatives 1-11 above; 0 open bugs; 462 tests pass. Opens on
+  Windows with a click (`docker/windows-shortcut.sh`, 2026-12-20).
+- **Weak spot:** almost every gate was waived (2026-10-31), so the writer
+  has seen little of Rafael's real scripts. Bugs will show up in use.
+- **Risk found:** there is **no autosave and no backup copy**; a crash or
+  a closed window loses everything since the last Save.
+
+Proposed order (each line becomes an initiative only after Rafael agrees):
+
+1. **safe-writing** (new) — autosave of the open script and timed backup
+   copies of the film root, restored on the next start. Decisions for
+   Rafael: interval, how many copies, where they go (inside the film root
+   or on G:), whether a backup is a git commit of the film root.
+2. **daily-use clone** (setup, no code) — the shortcut runs this clone's
+   checked-out branch, so a session working here changes the editor Rafael
+   writes with. Proposed: a separate clone kept on `dev` only for writing,
+   and the shortcut pointed at it.
+3. **real-use pass** (film sessions, no code) — Rafael writes in the
+   writer for a while; every snag goes into `bugs/` as a bug or into a
+   task, and is fixed when it gets in the way.
+4. **visual-references**, epic `thumbnails` only (planned above) —
+   pictures of the cursor's scene while writing.
+5. **story-structure** models and beats — reopen the talk parked on
+   2026-10-26 (acts exist; beat sheets and structure models do not).
+
+Parked: **workflow-link** (12) needs the `mocap-preprod` agents, parked on
+2026-12-20 for token cost; **versioning** (13) crosses repositories.
+The storyboard (`mocap-previz`) reads the writer's film root: shots are
+annotations (`annotations/`), so it needs nothing new from the writer to
+start.
+
 `film-bible` needs `fountain-native/scenes` (scene numbers). `preprod-link` needs `film-bible`. `film-bible`, `preprod-link` and `fountain-native/settings/1` (per-script settings, was io/2) need `file-format/layout/1`. `pdf-import`, `editor-ux` and `spellcheck` need nothing.

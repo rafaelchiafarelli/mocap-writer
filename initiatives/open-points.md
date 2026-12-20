@@ -43,6 +43,10 @@ was done on 2026-10-31.
 
 ## Decisions for Rafael
 
+- **Plan from 2026-12-20** — safe-writing (autosave, backups), a
+  daily-use clone, the order of the rest (`README.md`, "Plan from
+  2026-12-20").
+
 - **visual-references** — four decisions: its order with workflow-link,
   the library as a film root, going online only on Search, and personal
   references as inspiration, not assets
