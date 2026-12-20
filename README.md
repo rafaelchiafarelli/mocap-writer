@@ -13,6 +13,10 @@ allows commercial use. Proprietary tools such as Celtx were rejected because
 they keep the script in a closed format on their servers. This fork stays
 under GPL-2.0.
 
+**Status (2026-12-20):** the main line of Mocap Studio. 11 initiatives
+done, no open bugs; next steps (autosave and backups first) are proposed in
+[`initiatives/README.md`](initiatives/README.md), "Plan from 2026-12-20".
+
 ## What mocap-writer adds
 
 - Fountain as the native format, saved byte for byte where nothing changed.
