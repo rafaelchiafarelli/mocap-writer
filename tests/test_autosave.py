@@ -144,3 +144,82 @@ def test_clear_autosave_after_save_as(tmp_path, monkeypatch):
 
 def test_default_interval():
     assert config.ConfigGlobal().autosaveMinutes == 5
+
+
+# --- safe-writing/autosave/2: offering the copy back ---
+
+
+def test_pending(tmp_path):
+    script = tmp_path / "s.fountain"
+    script.write_text("INT. A #1#\n\nx\n", encoding="utf-8")
+
+    assert autosave.pending(tmp_path, str(script)) is None  # no copy
+
+    autosave.write(tmp_path, str(script), "INT. A #1#\n\nx\n")
+    assert autosave.pending(tmp_path, str(script)) is None  # same text
+
+    autosave.write(tmp_path, str(script), "INT. A #1#\n\nxy\n")
+    p = autosave.pending(tmp_path, str(script))
+    assert p.text == "INT. A #1#\n\nxy\n" and not p.stale
+    assert p.when() != "?"
+
+    # saved elsewhere after the copy was taken
+    script.write_text("INT. A #1#\n\nz\n", encoding="utf-8")
+    assert autosave.pending(tmp_path, str(script)).stale
+
+
+def test_untitled_pending(tmp_path):
+    autosave.write(tmp_path, None, "b\n", "k2", now=_at(10))
+    autosave.write(tmp_path, None, "a\n", "k1", now=_at(9))
+    autosave.write(tmp_path, str(tmp_path / "s.fountain"), "c\n")
+
+    found = autosave.untitledPending(tmp_path)
+
+    assert [(p.untitledKey, p.text) for p in found] == [("k1", "a\n"), ("k2", "b\n")]
+
+
+def _at(hour):
+    import datetime
+
+    return datetime.datetime(2026, 12, 20, hour, 0)
+
+
+class AskCtrl:
+    def __init__(self):
+        self.gd = None
+
+
+def test_ask_recovery(tmp_path, monkeypatch):
+    monkeypatch.setattr(misc, "confPath", str(tmp_path))
+    script = tmp_path / "s.fountain"
+    script.write_text("x\n", encoding="utf-8")
+    asked = []
+
+    autosave.write(tmp_path, str(script), "xy\n")
+    text = trelbyctrl.MyCtrl.askRecovery(
+        AskCtrl(), str(script), ask=lambda m: asked.append(m) or True
+    )
+    assert text == "xy\n" and "s.fountain" in asked[0]
+    assert "changed after" not in asked[0]
+    # recovered: the copy stays until the next autosave or save
+    assert autosave.recoveryPath(tmp_path, str(script)).exists()
+
+    script.write_text("other\n", encoding="utf-8")
+    trelbyctrl.MyCtrl.askRecovery(
+        AskCtrl(), str(script), ask=lambda m: asked.append(m) or False
+    )
+    assert "changed after" in asked[1]
+    assert not autosave.recoveryPath(tmp_path, str(script)).exists()
+
+    # nothing pending: no question
+    assert trelbyctrl.MyCtrl.askRecovery(AskCtrl(), str(script), ask=None) is None
+
+
+def test_untitled_recovery_declined(tmp_path, monkeypatch):
+    monkeypatch.setattr(misc, "confPath", str(tmp_path))
+    autosave.write(tmp_path, None, "a\n", "k1")
+
+    n = trelbyframe.MyFrame.offerUntitledRecovery(object(), ask=lambda m: False)
+
+    assert n == 0
+    assert autosave.untitledPending(tmp_path) == []

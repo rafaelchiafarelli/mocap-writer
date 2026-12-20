@@ -108,7 +108,7 @@ Returns `(texts, dpages)` (`trelby/viewmode.py:109-122`):
   add a `VIEWMODE_*` constant and instance in `GlobalData`
   (`trelby/globaldata.py:25-29`, `trelby/globaldata.py:79-83`), a menu item
   and handler in `MyFrame` (`trelby/trelbyframe.py:154-166`,
-  `trelby/trelbyframe.py:1506-1542`), and widen the `ViewMode` range in
+  `trelby/trelbyframe.py:1550-1586`), and widen the `ViewMode` range in
   `GlobalData` (`trelby/globaldata.py:62-68`).
 
 ## Gotchas

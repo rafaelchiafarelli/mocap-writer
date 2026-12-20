@@ -670,6 +670,50 @@ class MyFrame(wx.Frame):
         self.panel.ctrl.updateScreen()
         self.gd.mru.add(filename)
 
+    # at start: the untitled tabs a run that did not close normally left
+    # (their recovery copies) open as new tabs, changed, after asking once;
+    # No deletes them (safe-writing/autosave/2). ask(text) -> True to
+    # recover (a dialog unless given, for tests). returns how many opened.
+    def offerUntitledRecovery(self, ask=None):
+        found = autosave.untitledPending(misc.confPath)
+        if not found:
+            return 0
+
+        msg = _(
+            "The writer did not close normally and left {} untitled "
+            "script(s) with unsaved text (the last from {}).\n\nOpen them? "
+            "No deletes them."
+        ).format(len(found), found[-1].when())
+
+        if ask is None:
+            ask = lambda m: wx.MessageBox(
+                m, _("Recover unsaved changes"), wx.YES_NO | wx.ICON_QUESTION, self
+            ) == wx.YES
+
+        if not ask(msg):
+            for p in found:
+                try:
+                    autosave.clear(misc.confPath, None, p.untitledKey)
+                except OSError:
+                    pass
+
+            return 0
+
+        for p in found:
+            if not self.tabCtrl.getPage(self.findPage(self.panel)).ctrl.isUntouched():
+                self.panel = self.createNewPanel()
+
+            ctrl = self.panel.ctrl
+            ctrl.sp = fountain.load(p.text, self.gd.cfgGl)
+            # the tab takes the copy's key: the next autosave writes over it
+            # and a save or a discard removes it
+            ctrl.untitledKey = p.untitledKey
+            ctrl.refreshCache()
+            ctrl.sp.markChanged(True)
+            ctrl.updateScreen()
+
+        return len(found)
+
     # select the tab holding filename, or open it like openScript; True if
     # it was opened now
     def showScript(self, filename):

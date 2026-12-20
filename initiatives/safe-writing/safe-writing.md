@@ -1,6 +1,6 @@
 # safe-writing — mocap-writer
 
-**Status:** Under way (2026-12-20): the `autosave` epic first.
+**Status:** Under way: the `autosave` epic done (2026-12-20); `backups` next.
 
 **Goal:** no writing is lost. A crash, a closed window or a power cut costs
 at most 5 minutes of typing, and a wrong change to the script or the bible
@@ -24,8 +24,8 @@ Rafael made it the project's main line that day.
   bible.
 - **Autosave never runs the real Save.** Save numbers scenes and can stop
   to ask "Renumber all scenes?" (`MyCtrl.numberScenes`,
-  `trelby/trelbyctrl.py:354`), rewrites the title block and renames
-  records (`MyCtrl.saveFile`, `trelby/trelbyctrl.py:213`). Every 5 minutes
+  `trelby/trelbyctrl.py:401`), rewrites the title block and renames
+  records (`MyCtrl.saveFile`, `trelby/trelbyctrl.py:260`). Every 5 minutes
   that would interrupt typing and change numbers by itself. Autosave
   writes a recovery copy instead; the script file changes only on Save.
 - Writing comes first: autosave and backups never hold up typing; a

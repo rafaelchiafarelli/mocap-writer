@@ -109,7 +109,7 @@ block → no title page.
   they are written as `.OMITTED #n#`.
 - `generate(sp)` → `Result(text, source, lost)`; the caller writes `text`
   (UTF-8) and stores `source` (`MyCtrl.saveFile`,
-  `trelby/trelbyctrl.py:213`).
+  `trelby/trelbyctrl.py:260`).
 
 ## Gotchas
 
@@ -149,8 +149,8 @@ block → no title page.
   value`) at the top; the title page dropped. No option: the text
   unchanged.
 - Called by: `MyCtrl.readFountain` (Open and Import) / `saveFile` /
-  `OnExportScript` (`trelby/trelbyctrl.py:184`, `trelby/trelbyctrl.py:213`,
-  `trelby/trelbyctrl.py:1632-1638`); `pdfimport.main`
+  `OnExportScript` (`trelby/trelbyctrl.py:231`, `trelby/trelbyctrl.py:260`,
+  `trelby/trelbyctrl.py:1679-1685`); `pdfimport.main`
   (`trelby/pdfimport.py:1151`); `tests/test_fountain.py`,
   `tests/test_pdfimport.py`.
 - Uses: `screenplay` constants and `Screenplay`, `titles`, `pml`, `util`,
