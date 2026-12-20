@@ -9,6 +9,8 @@ image; the scripts mount the repository read-only at `/app`.
 - `docker/test.sh [pytest args]` — run the test suite (no display needed).
 - `docker/pdfimport.sh probe|import ...` — the PDF importer's command line
   (`python -m trelby.pdfimport`) on files in the current directory.
+- `docker/windows-shortcut.sh [work-dir]` — once, from WSL: a `mocap-writer`
+  shortcut on the Windows desktop and Start menu that runs `run.sh`.
 **Inputs → Outputs:** `Dockerfile` + `requirements.lock` → image
 `mocap-writer:dev`; repository + work dir → a running Trelby window, or a
 pytest result.
@@ -57,6 +59,13 @@ pytest result.
   its own path (also the working directory) and the repo at `/app:ro`
   (`docker/pdfimport.sh:9-15`); starter profiles are at
   `/app/trelby/pdfprofiles/`.
+- `windows-shortcut.sh` — packs `trelby/resources/icon256.png` into
+  `%LOCALAPPDATA%\mocap-writer\mocap-writer.ico` with the image's Pillow
+  (`docker/windows-shortcut.sh:21-29`), then through `powershell.exe`
+  writes `mocap-writer.lnk` to the Desktop and Start menu → Programs:
+  `wsl.exe -d <this distro> --cd ~ -- bash -lc "run.sh <work-dir>"`, window
+  minimized, output to `~/.cache/mocap-writer/launch.log`
+  (`docker/windows-shortcut.sh:31-51`); work dir defaults to `/mnt/g`.
 - `test.sh` — rebuilds the image quietly (cached), then
   `python -m pytest -p no:cacheprovider` in `/app` (`docker/test.sh:6-12`).
 
@@ -85,6 +94,10 @@ pytest result.
   and `docbook-xsl` each time it opens (`trelby/manual.py`).
 - This is the only environment: upstream's `requirements.txt`, PyPI
   packaging and GitHub CI were removed (2026-10-31).
+- The shortcut holds this clone's absolute path: run
+  `windows-shortcut.sh` again after moving the repository. A start that
+  fails shows nothing (the console is minimized and closes): read
+  `~/.cache/mocap-writer/launch.log`.
 
 ## Touchpoints
 - Used by: whoever runs or tests the program; `tests/CLAUDE.md`.

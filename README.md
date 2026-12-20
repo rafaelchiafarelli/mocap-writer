@@ -126,6 +126,11 @@ docker/run.sh [work-dir]   # builds the image on first use, then opens the windo
 docker/test.sh             # runs the test suite
 ```
 
+On Windows, `docker/windows-shortcut.sh [work-dir]` (once, from WSL) puts a
+**mocap-writer** shortcut on the desktop and in the Start menu: a click
+opens the editor, the dialogs start in `work-dir` (default `/mnt/g`, the
+G: drive).
+
 `work-dir` (default: the current directory) is where scripts and films are
 opened and saved; settings persist in `~/.config/mocap-writer`. The image
 (`docker/Dockerfile`, hashed `docker/requirements.lock`) holds only the
