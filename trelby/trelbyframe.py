@@ -4,6 +4,7 @@ import copy
 import os
 import os.path
 import signal
+import time
 from functools import partial
 
 import wx
@@ -14,10 +15,12 @@ import trelby.charmapdlg as charmapdlg
 import trelby.commandsdlg as commandsdlg
 import trelby.annotationdlg as annotationdlg
 import trelby.annotations as annotations
+import trelby.autosave as autosave
 import trelby.biblepanel as biblepanel
 import trelby.biblereviewdlg as biblereviewdlg
 import trelby.config as config
 import trelby.film as film
+import trelby.fountain as fountain
 import trelby.frontmatter as frontmatter
 import trelby.importfilm as importfilm
 import trelby.importreportdlg as importreportdlg
@@ -70,6 +73,10 @@ class MyFrame(wx.Frame):
 
         # called with no arguments when self.film changes (the bible panel)
         self.filmListeners = []
+
+        # the last autosave's result for the title bar, e.g. "autosaved
+        # 14:35" (safe-writing/autosave/1)
+        self.autosaveNote = ""
 
         self.SetSizeHints(gd.cvars.getMin("width"), gd.cvars.getMin("height"))
 
@@ -493,6 +500,14 @@ class MyFrame(wx.Frame):
         self.Bind(wx.EVT_CLOSE, self.OnCloseWindow)
         self.Bind(wx.EVT_SET_FOCUS, self.OnFocus)
 
+        # recovery copies of changed scripts every AutosaveMinutes
+        # (safe-writing/autosave/1); 0 turns it off
+        self.autosaveTimer = wx.Timer(self)
+        self.Bind(wx.EVT_TIMER, self.OnAutosaveTimer, self.autosaveTimer)
+
+        if gd.cfgGl.autosaveMinutes > 0:
+            self.autosaveTimer.Start(gd.cfgGl.autosaveMinutes * 60 * 1000)
+
         self.Layout()
 
     def init(self):
@@ -535,12 +550,55 @@ class MyFrame(wx.Frame):
         return newPanel
 
     def setTitle(self, text):
+        self.titleText = text
+
         if self.film:
-            self.SetTitle(
-                "Trelby - %s - %s" % (_("film %s") % self.film.root.name, text)
-            )
+            title = "Trelby - %s - %s" % (_("film %s") % self.film.root.name, text)
         else:
-            self.SetTitle("Trelby - %s" % text)
+            title = "Trelby - %s" % text
+
+        note = getattr(self, "autosaveNote", "")
+
+        self.SetTitle("%s  (%s)" % (title, note) if note else title)
+
+    def OnAutosaveTimer(self, event=None):
+        self.autosaveAll()
+
+    # write the recovery copy of every changed tab and clear the copy of
+    # every unchanged one (saved, reverted or undone back), never touching
+    # the scripts themselves; the result goes to the title bar, never to a
+    # dialog (safe-writing/autosave/1). returns the errors, as text.
+    def autosaveAll(self, now=None):
+        errors = []
+        wrote = False
+
+        for ctrl in self.getCtrls():
+            key = getattr(ctrl, "untitledKey", None)
+
+            try:
+                if ctrl.sp.isModified():
+                    autosave.write(
+                        misc.confPath,
+                        ctrl.fileName,
+                        fountain.generate(ctrl.sp).text,
+                        key,
+                    )
+                    wrote = True
+                else:
+                    autosave.clear(misc.confPath, ctrl.fileName, key)
+            except Exception as e:
+                errors.append("%s: %s" % (ctrl.fileNameDisplay, e))
+
+        if errors:
+            self.autosaveNote = _("autosave failed: %s") % "; ".join(errors)
+        elif wrote:
+            self.autosaveNote = _("autosaved %s") % time.strftime(
+                "%H:%M", time.localtime(now)
+            )
+
+        self.setTitle(getattr(self, "titleText", ""))
+
+        return errors
 
     def setTabText(self, panel, text):
         i = self.findPage(panel)
@@ -611,6 +669,50 @@ class MyFrame(wx.Frame):
         self.panel.ctrl.loadFile(filename)
         self.panel.ctrl.updateScreen()
         self.gd.mru.add(filename)
+
+    # at start: the untitled tabs a run that did not close normally left
+    # (their recovery copies) open as new tabs, changed, after asking once;
+    # No deletes them (safe-writing/autosave/2). ask(text) -> True to
+    # recover (a dialog unless given, for tests). returns how many opened.
+    def offerUntitledRecovery(self, ask=None):
+        found = autosave.untitledPending(misc.confPath)
+        if not found:
+            return 0
+
+        msg = _(
+            "The writer did not close normally and left {} untitled "
+            "script(s) with unsaved text (the last from {}).\n\nOpen them? "
+            "No deletes them."
+        ).format(len(found), found[-1].when())
+
+        if ask is None:
+            ask = lambda m: wx.MessageBox(
+                m, _("Recover unsaved changes"), wx.YES_NO | wx.ICON_QUESTION, self
+            ) == wx.YES
+
+        if not ask(msg):
+            for p in found:
+                try:
+                    autosave.clear(misc.confPath, None, p.untitledKey)
+                except OSError:
+                    pass
+
+            return 0
+
+        for p in found:
+            if not self.tabCtrl.getPage(self.findPage(self.panel)).ctrl.isUntouched():
+                self.panel = self.createNewPanel()
+
+            ctrl = self.panel.ctrl
+            ctrl.sp = fountain.load(p.text, self.gd.cfgGl)
+            # the tab takes the copy's key: the next autosave writes over it
+            # and a save or a discard removes it
+            ctrl.untitledKey = p.untitledKey
+            ctrl.refreshCache()
+            ctrl.sp.markChanged(True)
+            ctrl.updateScreen()
+
+        return len(found)
 
     # select the tab holding filename, or open it like openScript; True if
     # it was opened now
@@ -1674,6 +1776,11 @@ class MyFrame(wx.Frame):
                 doExit = False
 
         if doExit:
+            # every change was saved or discarded: no recovery copy is left
+            # for the next start (safe-writing/autosave/1)
+            for ctrl in self.getCtrls():
+                ctrl.clearAutosave()
+
             util.writeToFile(self.gd.stateFilename, self.gd.save(), self)
             util.removeTempFiles(misc.tmpPrefix)
             self.Destroy()

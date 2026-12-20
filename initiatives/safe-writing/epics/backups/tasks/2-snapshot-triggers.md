@@ -1,10 +1,9 @@
 ## 2. When a copy is taken
 
 - **Type:** code
-- **Depends on:** backups/1; decision 3 of `safe-writing.md`
+- **Depends on:** backups/1; decision 3 of `safe-writing.md` (on Open film and on Save)
 - **Contract:**
-  - In: the editor's Open film and Save of a film's script (or the
-    autosave timer, per decision 3)
+  - In: the editor's Open film and Save of a film's script
   - Requires: a copy on the events decided, after the event succeeded,
     off the typing path (a worker thread or `wx.CallAfter`; the zip of a
     text film takes milliseconds, a large `source/` PDF is excluded by

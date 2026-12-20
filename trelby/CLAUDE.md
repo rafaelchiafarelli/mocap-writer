@@ -1,6 +1,6 @@
 # trelby — the application package: screenplay model, wx editor, import/export, reports
 
-**Role:** All of Trelby's code. One flat package of 74 modules: the
+**Role:** All of Trelby's code. One flat package of 75 modules: the
 screenplay model (`screenplay`, `line`, `undo`), the native Fountain format
 (`fountain`), configuration (`config`,
 `mypickle`), the wx editor (`trelbyframe` → `trelbypanel` → `trelbyctrl`,
@@ -9,7 +9,7 @@ drawn by `viewmode`), the page language and PDF writer (`pml`, `pdf`), import
 `../trelby.process.md`.
 
 **Entry points:**
-- `trelby.main()` (`trelby/trelby.py:148`) — the GUI program; called by
+- `trelby.main()` (`trelby/trelby.py:151`) — the GUI program; called by
   `../trelby.py`.
 - `fountain.load(text, cfgGl)` / `fountain.generate(sp)` — the native
   `.fountain` format without any GUI (`tests/test_fountain.py`).
@@ -415,9 +415,28 @@ Model and file format
 - `clicks.py` — `ClickCounter` (`trelby/clicks.py:5`), no wx: counts
   mouse presses on the same line within 0.5 s, the double-click event wx
   sends with a second press not counted twice (bugs/editor/14-16).
+- `autosave.py` — recovery copies of scripts with unsaved changes
+  (safe-writing/autosave/1), no wx: in `<confDir>/autosave/` (the host's
+  `~/.config/mocap-writer/trelby/autosave/`), per script
+  `<file name>-<12 hex of the real path's sha256>.fountain` or
+  `untitled-<key>.fountain` and a `.json` beside it (`script`,
+  `untitled`, `time`, `savedHash`: the sha256 of the file on disk when
+  the copy was taken) (`name`, `trelby/autosave.py:45`); `newUntitledKey`
+  (time, pid, counter: unique across runs, `trelby/autosave.py:34`);
+  `write(confDir, scriptPath, text, untitledKey)` both files atomically
+  through a temp file, raising `OSError` when the folder cannot be
+  written (`trelby/autosave.py:97`); `clear` (`trelby/autosave.py:119`);
+  `fileHash`. The text is `fountain.generate(sp)`: never the real Save,
+  so no numbering, no title block and no records touched.
+  safe-writing/autosave/2: `Pending(text, time, stale, untitledKey)` with
+  `when()` (`trelby/autosave.py:133`); `pending(confDir, scriptPath)` → the
+  copy to offer, None when there is none or its text is the file's;
+  `stale` when the file's hash is no longer the one the copy was taken
+  against (`trelby/autosave.py:160`); `untitledPending(confDir)` → the
+  untitled copies, oldest first (`trelby/autosave.py:181`).
 - `sample.fountain` — sample script (upstream's, converted 2026-10-25),
   loaded by a test-mode hotkey
-  (`trelby/trelbyctrl.py:1851`).
+  (`trelby/trelbyctrl.py:1931`).
 
 Configuration
 - `config.py` — `Config` (per script: element widths/indents/spacing and
@@ -440,20 +459,20 @@ Application and editor (wx)
 - `trelbyframe.py` — `MyFrame`: menus, toolbar, tabs, status area;
   `On<Command>` handlers for every menu item, mostly forwarding to the
   current `MyCtrl`; open/import into a tab; exit, whose Save saves every modified tab and
-  stops if one stays unsaved (`saveAll`, `trelby/trelbyframe.py:1647`).
+  stops if one stays unsaved (`saveAll`, `trelby/trelbyframe.py:1749`).
   File → Import (`OnImportScript`: with a film open, into this film, into
   a new folder or just open it) and Import into film… (`OnImportIntoFilm`,
   `importIntoNewFilm`: import, New film, the imported title page into its front matter (`frontmatter.syncTitle`), the script saved, the original
-  copied into `source/`, `trelby/trelbyframe.py:1249`, then the bible
+  copied into `source/`, `trelby/trelbyframe.py:1351`, then the bible
   review with new items ticked and the import report, `reviewImport`,
-  `trelby/trelbyframe.py:1296`;
+  `trelby/trelbyframe.py:1398`;
   into this film: the review over the film's bible, new items without
   scenes);
   File → New film… / Open film… (`OnNewFilm`, `OnOpenFilm`,
-  `trelby/trelbyframe.py:788-825`); every open film in `openFilms`, and
+  `trelby/trelbyframe.py:890-927`); every open film in `openFilms`, and
   the current tab's film `film` (`showFilm` on a tab switch and on the
   current tab's file change, `filmOf`, `scriptFileChanged`,
-  `trelby/trelbyframe.py:758-785`, bugs/editor/20), with
+  `trelby/trelbyframe.py:860-887`, bugs/editor/20), with
   `filmListeners` (file-format/layout/4, `trelby.process.md` Stage 5), its
   `bible`, and the bible panel in `splitter` with View → Bible
   (`showBible`, film-bible/tree/1, `trelby.process.md` Stage 1); its
@@ -461,16 +480,28 @@ Application and editor (wx)
   Annotations here…, Unattached annotations…, Sync to spec… (F5, also a
   toolbar button: the film's script only; an unsaved script is saved
   first, after asking; then `sync.run` and the `SyncDlg`, `OnSyncToSpec`,
-  `trelby/trelbyframe.py:915`), Review proposals… (`ReviewDlg` over the
+  `trelby/trelbyframe.py:1017`), Review proposals… (`ReviewDlg` over the
   film's bible and its latest change set, `OnReview`,
-  `trelby/trelbyframe.py:956`) (`OnAnnotate`,
-  `trelby/trelbyframe.py:970`, `OnAnnotationsHere`,
-  `OnAnnotationsUnattached`, `trelby/trelbyframe.py:1083-1111`); on Open
+  `trelby/trelbyframe.py:1058`) (`OnAnnotate`,
+  `trelby/trelbyframe.py:1072`, `OnAnnotationsHere`,
+  `OnAnnotationsUnattached`, `trelby/trelbyframe.py:1185-1213`); on Open
   film the annotations whose text is gone join the film's problems
-  (`listUnattached`, `trelby/trelbyframe.py:881`).
+  (`listUnattached`, `trelby/trelbyframe.py:983`).
   View → Dark theme is a check item kept in step with the theme
-  (`updateThemeMenu`, `trelby/trelbyframe.py:1442-1446`, called from
+  (`updateThemeMenu`, `trelby/trelbyframe.py:1544-1548`, called from
   `MyCtrl.applyGlobalCfg`).
+  Autosave (safe-writing/autosave/1): `autosaveTimer`, a `wx.Timer` of
+  `AutosaveMinutes` (not started at 0, `trelby/trelbyframe.py:505`), runs
+  `autosaveAll` (`trelby/trelbyframe.py:571`): a recovery copy
+  (`autosave.write`) of every modified tab, the copy of every unmodified
+  one cleared; the result, `autosaved hh:mm` or `autosave failed: …`, is
+  `autosaveNote`, shown in the title bar after the script's name by
+  `setTitle` (`trelby/trelbyframe.py:552`), never a dialog. A clean exit
+  clears every tab's copy (`trelby/trelbyframe.py:1782`).
+  `offerUntitledRecovery(ask)` (`trelby/trelbyframe.py:677`), called at
+  start: the untitled copies a crashed run left, after one question, each
+  in a new tab that takes its key, or deleted
+  (safe-writing/autosave/2).
 - `trelbypanel.py` — `MyPanel`: one tab = `MyCtrl` with a horizontal
   scroll bar under it, shown only while the page is wider than the editor
   (bugs/editor/12, `trelby/trelbypanel.py:27`), + vertical scroll bar
@@ -519,8 +550,8 @@ Application and editor (wx)
   hint when there is no act break. Own pixel fonts, so the zoom never
   changes it, and it does not scroll. `update(sp)` repaints only when the
   acts or the cursor's act changed (`trelby/actpanel.py:40`), called from
-  `MyCtrl.updateCommon` (`trelby/trelbyctrl.py:677`); repainted on a theme
-  change (`trelby/trelbyctrl.py:726`); `draw(dc, w, h)` does the drawing
+  `MyCtrl.updateCommon` (`trelby/trelbyctrl.py:732`); repainted on a theme
+  change (`trelby/trelbyctrl.py:781`); `draw(dc, w, h)` does the drawing
   (`trelby/actpanel.py:60`); a click gives the focus back to the script
   (`trelby/actpanel.py:50`).
 - `trelbyctrl.py` — `MyCtrl`: the editor widget for one script; key
@@ -709,12 +740,12 @@ Data and folders
   (`manual.py`); nothing builds `trelby/manual.html` any more, and
   `dict_en.dat` / `names.txt` are read uncompressed
   (`loadMaybeCompressedFile`, `trelby/util.py:1042-1051`).
-- The toolbar (vertical, `trelby/trelbyframe.py:244`) has no GTK
+- The toolbar (vertical, `trelby/trelbyframe.py:251`) has no GTK
   tooltips: GTK placed them by screen position, partly off-screen on
   WSLg, where the window's X position lies on no monitor (seen
   2026-10-31). Its tips are kept in `toolTips` and shown by `OnToolEnter`
   in `toolTipPanel`, a panel inside the window right of the tool, level
-  with the mouse (`trelby/trelbyframe.py:340`, `trelby/trelbyframe.py:651`;
+  with the mouse (`trelby/trelbyframe.py:347`, `trelby/trelbyframe.py:753`;
   bugs/editor/3, confirmed by Rafael 2026-10-31).
 - Most source files are UTF-8 even where the header says `iso-8859-1`
   (e.g. `trelby/trelbyctrl.py:1`).
