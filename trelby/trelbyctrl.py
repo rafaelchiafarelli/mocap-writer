@@ -14,6 +14,7 @@ import trelby.config as config
 import trelby.dialoguechart as dialoguechart
 import trelby.error as error
 import trelby.finddlg as finddlg
+import trelby.autosave as autosave
 import trelby.fountain as fountain
 import trelby.frontmatter as frontmatter
 import trelby.gutil as gutil
@@ -117,6 +118,9 @@ class MyCtrl(wx.Control):
         self.findDlgElements = None
 
     def createEmptySp(self):
+        # names this tab's recovery copy while it has no file
+        # (safe-writing/autosave/1)
+        self.untitledKey = autosave.newUntitledKey()
         self.clearVars()
         self.sp = screenplay.Screenplay(self.gd.cfgGl)
         self.sp.titles.addDefaults()
@@ -208,6 +212,7 @@ class MyCtrl(wx.Control):
     # unless the name ends in it). returns True on success.
     def saveFile(self, fileName):
         fileName = str(util.ensureEndsIn(fileName, ".fountain"))
+        oldFileName = self.fileName
 
         if not self.numberScenes():
             return False
@@ -228,6 +233,9 @@ class MyCtrl(wx.Control):
             self.sp.fountainSource = res.source
             self.setFile(fileName)
             self.sp.markChanged(False)
+            # the old name's copy too: after a Save As it no longer belongs
+            # to that file (safe-writing/autosave/1)
+            self.clearAutosave(oldFileName)
             self.gd.mru.add(fileName)
             self.saveFilmSettings()
             self.renameFilmScenes()
@@ -1189,7 +1197,27 @@ class MyCtrl(wx.Control):
             ):
                 return False
 
+        # the changes are given up (close, revert): so is their recovery
+        # copy (safe-writing/autosave/1)
+        self.clearAutosave()
+
         return True
+
+    # remove this tab's recovery copies: the file's, the untitled key's and,
+    # given, another file name's (safe-writing/autosave/1); never raises
+    def clearAutosave(self, otherFileName=None):
+        names = {self.fileName, otherFileName} - {None}
+
+        key = getattr(self, "untitledKey", None)
+
+        try:
+            if key:
+                autosave.clear(misc.confPath, None, key)
+
+            for n in names:
+                autosave.clear(misc.confPath, n)
+        except OSError:
+            pass
 
     # page up (dir == -1) or page down (dir == 1) was pressed, handle it.
     # cs = CommandState.
