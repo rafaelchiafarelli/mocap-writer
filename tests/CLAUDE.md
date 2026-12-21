@@ -1,7 +1,7 @@
 # tests — pytest suite for the screenplay model, import and reports
 
 **Role:** Unit tests that run without a display: they build `Screenplay`
-objects directly and never create the wx GUI. 475 tests.
+objects directly and never create the wx GUI. 483 tests.
 **Entry points:** `docker/test.sh [pytest args]` (the Mocap Studio way: runs
 `python -m pytest` in the `mocap-writer` image, `docker/test.sh:10-12`).
 **Inputs → Outputs:** `tests/fixtures/*` → pass/fail.
@@ -301,6 +301,13 @@ objects directly and never create the wx GUI. 475 tests.
   `MyFrame.offerUntitledRecovery` declined on fake objects. Both questions
   checked through the real window with a crashed run's copies
   (2026-12-20).
+- `test_backups.py` — safe-writing/backups/1: a film with a picture, a
+  `.blend`, a PDF, a 5 MB file and a `.git`: the zip has the script,
+  `film.json`, the bible records and other text, none of those; the
+  backups folder never copied into itself; order and two copies in one
+  second; `prune` keeps the newest and leaves a foreign zip alone; a copy
+  unzipped over a damaged film brings it back; an agent can't make one;
+  the default of 20.
 - `test_saveall.py` — `MyFrame.saveAll` on fake tabs: every modified tab
   is saved, and one left unsaved (Save As cancelled) calls the exit off.
 - `test_wxnames.py` — every `wx.<name>` used in `trelby/` exists in the
