@@ -1,6 +1,6 @@
 # trelby — the application package: screenplay model, wx editor, import/export, reports
 
-**Role:** All of Trelby's code. One flat package of 75 modules: the
+**Role:** All of Trelby's code. One flat package of 76 modules: the
 screenplay model (`screenplay`, `line`, `undo`), the native Fountain format
 (`fountain`), configuration (`config`,
 `mypickle`), the wx editor (`trelbyframe` → `trelbypanel` → `trelbyctrl`,
@@ -434,6 +434,19 @@ Model and file format
   `stale` when the file's hash is no longer the one the copy was taken
   against (`trelby/autosave.py:160`); `untitledPending(confDir)` → the
   untitled copies, oldest first (`trelby/autosave.py:181`).
+- `backups.py` — copies of a film (safe-writing/backups/1), no wx:
+  `snapshot(film, reason, now)` → `<film root>/backups/
+  <yyyymmddThhmmss>-<reason>.zip` with every file of the film root by its
+  relative path (`trelby/backups.py:111`), written to a temp name and
+  renamed; two in one second take the next second. Left out (`wanted`,
+  `filesOf`, `trelby/backups.py:58-105`): the `backups/` folder itself,
+  `.git`, links, `.tmp-*`, files of `MAX_BYTES` (5 MB) or more, and
+  `SKIP_EXTENSIONS` (pictures, `.blend`, video, audio, 3D, archives,
+  office files, `.pdf`). `folderOf` makes the folder and refuses with
+  `OwnerError` a program that doesn't own `film.json`
+  (`trelby/backups.py:49`); `copies(film)` newest first, only names it
+  writes; `prune(film, keep)` (`trelby/backups.py:161`). The copy is what
+  is on disk: unsaved script text is `autosave.py`'s.
 - `sample.fountain` — sample script (upstream's, converted 2026-10-25),
   loaded by a test-mode hotkey
   (`trelby/trelbyctrl.py:1931`).
