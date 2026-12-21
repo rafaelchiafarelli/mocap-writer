@@ -1,5 +1,6 @@
 ## 3. The bundled program
 
+- **Status:** Done (2026-12-20) — `windows/build.sh`; checked by `check.exe`, 226 MB
 - **Type:** build script
 - **Depends on:** 2
 - **Contract:**

@@ -589,10 +589,10 @@ Application and editor (wx)
   line types, `trelby/ids.py:93`).
 - `misc.py` — platform flags, `progPath` / `confPath` (`misc.init`,
   `trelby/misc.py:24`), `version` (`trelby/misc.py:21`), and shared widgets:
-  `MyTabCtrl` (tab bar, `trelby/misc.py:308`), `MyStatus` (status area
-  with the zoom control, `trelby/misc.py:177`), `MyFSButton`, `CheckBoxDlg`
-  (`trelby/misc.py:790`), `ScriptChooserDlg`, `TextDlg`, `TextInputDlg`,
-  `KeyDlg`, `MRUFiles` (`trelby/misc.py:1093`).
+  `MyTabCtrl` (tab bar, `trelby/misc.py:320`), `MyStatus` (status area
+  with the zoom control, `trelby/misc.py:189`), `MyFSButton`, `CheckBoxDlg`
+  (`trelby/misc.py:802`), `ScriptChooserDlg`, `TextDlg`, `TextInputDlg`,
+  `KeyDlg`, `MRUFiles` (`trelby/misc.py:1105`).
 - `gutil.py` — GUI helpers: listbox select/add, stock buttons,
   `showTempPDF` (temp file + viewer, `trelby/gutil.py:82`).
 - `util.py` — text and number helpers, the text-measuring DC,
@@ -612,7 +612,9 @@ Application and editor (wx)
   (`trelby/translations.py:10`).
 - `splash.py` — `SplashWindow`: logo, version, random quote from
   `resources/quotes.txt`; closes on click or after `splashTime` seconds
-  (`trelby/splash.py:61-64`); also the About box (`delay = -1`).
+  (`trelby/splash.py:61-64`); also the About box (`delay = -1`),
+  with the installed version when there is one (`misc.build`,
+  `trelby/misc.py:129`).
 
 Page language and PDF
 - `pml.py` — PML ("Page Modeling Language"): `Document` → `Page` → draw ops
@@ -684,11 +686,13 @@ Dialogs
   `dict_en.dat`; `pt-BR`: Hunspell `pt_BR` through `pyenchant`,
   spellcheck/pt-br/1, `trelby/spellcheck.py:10`); word list `dict_en.dat`
   (`loadDict`), `loadLanguage(lang)` → None or the message naming the
-  missing dictionary and how to get it (`trelby/spellcheck.py:67`),
+  missing dictionary and how to get it (`trelby/spellcheck.py:95`),
   `suggest(lang, word, dicts)` (up to 5: Hunspell's, after the user's words
   within edit distance 2, or the closest `dict_en.dat` words then the
-  user's, `trelby/spellcheck.py:107`); Hunspell reads `<progPath>/dictionaries/`
-  when there is one (the program installed on Windows), user dictionaries (`Dict`),
+  user's, `trelby/spellcheck.py:133`); `openHunspell` reads
+  `<progPath>/dictionaries/` when there is one (the program installed on
+  Windows, `trelby/spellcheck.py:70`), and one that opens empty counts as
+  missing, user dictionaries (`Dict`),
   `SpellChecker(sp, gScDict, lang)` (walks the script word by word; a word
   is known in the language's dictionary, as written or lower-cased, in
   `SCRIPT_WORDS` (`int`, `ext`, `est`), in character names, the script's

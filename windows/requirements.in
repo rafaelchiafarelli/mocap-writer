@@ -10,3 +10,6 @@ pytest
 pdfplumber
 protobuf>=4.21.12,<5
 pyenchant==3.3.0
+# makes the program folder (build.sh): GPL-2.0 with an exception that leaves
+# the bundled program under its own licence
+pyinstaller

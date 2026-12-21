@@ -1,10 +1,11 @@
 # windows — the writer as a native Windows program
 
-**Role:** test the writer with Windows' own Python, from WSL
+**Role:** test and build the writer with Windows' own Python, from WSL
 (`../initiatives/installer/`). Windows does not need WSL or Docker to run
 what is made here; making it does.
 **Entry points:** from WSL:
 - `windows/test.sh [pytest args]` — the test suite with the Windows Python.
+- `windows/build.sh <version>` — the program folder; prints its path.
 **Inputs → Outputs:** this repository, the unpacked Windows Python
 (`mocap-studio` `DEPENDENCIES.md`, C), the Docker image (dictionary, manual)
 → `%LOCALAPPDATA%\mocap-writer-dev\`; nothing is written here.
@@ -19,9 +20,23 @@ what is made here; making it does.
   pt-BR files with their licence (`dictionaries/hunspell/`) and the manual as
   HTML (`trelby/manual.html`).
 - `test.sh` — pytest on that copy.
+- `build.sh` — refuses a tree with uncommitted changes, writes `version.txt`
+  (version, commit), collects the licences, runs PyInstaller, then
+  `check.exe` on the result in a folder with a space and an accent, and
+  removes it. The folder: `mocap-writer.exe` and `_internal\`.
+- `writer.spec` — PyInstaller's recipe: the data files read through
+  `misc.getFullPath`, harpia's packages (imported by name).
+- `check.py` — `check.exe`: a neutral film opened in the real window, typed
+  in, saved; dictionary, manual, icon, PDF, version, text widths.
+- `licenses.py` — the licence texts of every library in the bundle.
 
 ## Key facts / gotchas
 - What differs on Windows is in the program itself (`../trelby/winui.py`).
+- Hunspell opens a dictionary in a Windows path with an accent as empty,
+  without an error, so `spellcheck.openHunspell` opens it from inside its
+  folder and `loadLanguage` tries a word (found by `check.exe`).
+- A new file read by path must be added to `writer.spec`; a use of it to
+  `check.py`.
 - `src\` is replaced on every run.
 
 ## Touchpoints

@@ -80,7 +80,7 @@ Baseline: Trelby 2.4.16.2 (`trelby/misc.py:21`) as forked into
      (`trelby/trelby.py:136`, `trelby/trelbyframe.py:782`);
   9. **splash**: if `splashTime > 0` (default 3 s, `trelby/config.py:1208`) a
      `SplashWindow` is shown and closes itself on a one-shot timer
-     (`trelby/trelby.py:139`, `trelby/splash.py:61-64`, `trelby/splash.py:106`).
+     (`trelby/trelby.py:139`, `trelby/splash.py:61-64`, `trelby/splash.py:112`).
 
 ## Stage 1 — main window and editor
 
@@ -164,7 +164,7 @@ Baseline: Trelby 2.4.16.2 (`trelby/misc.py:21`) as forked into
   current tab's `MyCtrl.On<Name>` (e.g. `trelby/trelbyframe.py:1287-1291`).
 - Status area: page `x / y`, current element type, and what Tab and Enter
   will produce next (`MyCtrl.updateCommon`, `trelby/trelbyctrl.py:723`), and
-  the zoom control `- 100 % +` (`trelby/misc.py:230-235`). The status area
+  the zoom control `- 100 % +` (`trelby/misc.py:242-247`). The status area
   passes the keyboard focus back to the script when a click gives it focus
   (`MyFrame.OnStatusFocus`, `trelby/trelbyframe.py:1648`).
 

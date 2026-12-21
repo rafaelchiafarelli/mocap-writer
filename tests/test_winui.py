@@ -1,3 +1,4 @@
+import os
 import sys
 
 import tests.u as u
@@ -79,13 +80,43 @@ def testLogWithoutAConsole(monkeypatch, tmp_path):
         assert log.read_text(encoding="utf-8") == (old if kept else "") + "ação\n"
 
 
+def testBuild(monkeypatch, tmp_path):
+    u.init()
+    monkeypatch.setattr(misc, "progPath", str(tmp_path))
+    assert misc.build() == ""
+
+    (tmp_path / "version.txt").write_text("2026.12.20\nabc1234\n", encoding="utf-8")
+    assert misc.build() == "2026.12.20 (abc1234)"
+
+
 def testDictionariesBesideTheProgram(monkeypatch, tmp_path):
     u.init()
-    (tmp_path / "dictionaries").mkdir()
-    monkeypatch.setattr(misc, "progPath", str(tmp_path))
+    import enchant
+
+    folder = tmp_path / "instalação" / "dictionaries"
+    folder.mkdir(parents=True)
+    seen = []
+    known = [True]
+
+    class Dict:
+        def __init__(self, tag):
+            seen.append((tag, os.getcwd(), os.environ["ENCHANT_CONFIG_DIR"]))
+
+        def check(self, word):
+            return known[0]
+
+    monkeypatch.setattr(enchant, "Dict", Dict)
+    monkeypatch.setattr(misc, "progPath", str(folder.parent))
     monkeypatch.setattr(spellcheck, "hunspell", {})
     monkeypatch.setenv("ENCHANT_CONFIG_DIR", "")
+    old = os.getcwd()
 
-    spellcheck.loadLanguage("pt-BR")
+    assert spellcheck.loadLanguage("pt-BR") is None
+    assert seen == [("pt_BR", str(folder), ".")]
+    assert os.getcwd() == old
 
-    assert spellcheck.os.environ["ENCHANT_CONFIG_DIR"] == str(tmp_path / "dictionaries")
+    # one Hunspell could not read is empty: said, not used
+    known[0] = False
+    monkeypatch.setattr(spellcheck, "hunspell", {})
+    assert "pt-BR" in spellcheck.loadLanguage("pt-BR")
+    assert not spellcheck.hunspell
