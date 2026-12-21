@@ -1,5 +1,6 @@
 ## 2. Rafael's settings brought over
 
+- **Status:** Done (2026-12-20) — `windows/bring-settings.sh`; run on Rafael's settings the same day
 - **Type:** code
 - **Depends on:** windows-app/2 (the Windows settings folder)
 - **Contract:**
