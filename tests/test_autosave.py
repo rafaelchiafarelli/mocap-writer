@@ -5,6 +5,7 @@ import os
 
 import trelby.autosave as autosave
 import trelby.config as config
+import trelby.film as film
 import trelby.misc as misc
 import trelby.trelbyctrl as trelbyctrl
 import trelby.trelbyframe as trelbyframe
@@ -223,3 +224,23 @@ def test_untitled_recovery_declined(tmp_path, monkeypatch):
 
     assert n == 0
     assert autosave.untitledPending(tmp_path) == []
+
+
+# a film's script: its settings are applied after the recovery, and must not
+# make the recovered text look saved (found by the initiative's gate)
+def test_film_settings_keep_recovered_text_changed(tmp_path):
+    f = film.Film.create(tmp_path / "film", "INT. A #1#\n\nx\n")
+
+    for recovered in (True, False):
+        ctrl = FakeCtrl(u.loadString("INT. A #1#\n\nxy\n"), str(f.partPath("script")))
+        ctrl.recovered = recovered
+        ctrl.updateScreen = lambda: None
+
+        class Frame:
+            class panel:
+                pass
+
+        Frame.panel.ctrl = ctrl
+        trelbyframe.MyFrame.loadFilmSettings(Frame(), f)
+
+        assert ctrl.sp.isModified() == recovered

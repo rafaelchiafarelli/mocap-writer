@@ -171,7 +171,11 @@ class MyCtrl(wx.Control):
         self.setFile(fileName)
         self.refreshCache()
 
-        if recovered is not None:
+        # MyFrame.loadFilmSettings, which runs next for a film's script,
+        # keeps a recovered tab marked changed
+        self.recovered = recovered is not None
+
+        if self.recovered:
             self.sp.markChanged(True)
 
         # saved cursor position might be anywhere, so we can't just
@@ -287,6 +291,11 @@ class MyCtrl(wx.Control):
             self.saveFilmSettings()
             self.renameFilmScenes()
             self.saveFilmAnnotations()
+
+            # the film with its records as this save left them
+            # (safe-writing/backups/2)
+            if of is not None:
+                self.gd.mainFrame.backupFilm(of.film, "save")
 
             if res.lost:
                 self.showLost(res.lost)
