@@ -34,7 +34,7 @@ run. What the editor writes (the film root, exports, reports) is listed in
 - `trelby/` — the application package (`trelby/CLAUDE.md`).
 - `tests/` — pytest suite (`tests/CLAUDE.md`).
 - `docker/` — image, run and test scripts (`docker/CLAUDE.md`).
-- `windows/` — the writer on Windows' own Python, a proof
+- `windows/` — the writer on Windows' own Python, for tests and builds
   (`windows/CLAUDE.md`, `initiatives/installer/`).
 - `doc/` — the DocBook user manual (Help → Manual) and the architecture
   overview: `doc/architecture.md` (for AI agents: read it first, then the
@@ -63,10 +63,10 @@ run. What the editor writes (the film root, exports, reports) is listed in
   `TODO`. Mocap Studio runs and tests only through `docker/`. An upstream
   merge that touches those files is a modify/delete conflict: keep them
   deleted.
-- **Version:** `trelby/misc.py:20` (the splash) and `doc/version.xml` (the
+- **Version:** `trelby/misc.py:21` (the splash) and `doc/version.xml` (the
   manual); nothing keeps them in sync.
 - `--test` mode: no splash, config under `./.trelby`
-  (`trelby/misc.py:49-51`), and the hotkeys `å` / `¤` / `½`
+  (`trelby/misc.py:50-52`), and the hotkeys `å` / `¤` / `½`
   (`trelby/trelbyctrl.as-built.md`).
 
 ## Touchpoints

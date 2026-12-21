@@ -1,7 +1,7 @@
 # installer — mocap-writer
 
-**Status:** Started (2026-12-20): `windows-app/1` ran and works; Rafael tries
-it and decides whether to go on.
+**Status:** Started (2026-12-20): Rafael chose to go on with the
+native program after its proof (`windows-app/1`).
 
 **Goal:** Rafael installs mocap-writer on Windows like any other program:
 one `mocap-writer-setup-<version>.exe`, an icon, an entry in Windows'
@@ -29,8 +29,8 @@ the source, GPL-2.0, and probably a paid signing certificate).
   shortcut keeps working until the initiative gate passes.
 
 **Open decisions for Rafael:**
-1. **Native program or Docker underneath** — Rafael started A's proof
-   (2026-12-20); going on after it is still to be decided.
+1. **Native program or Docker underneath** — decided: A, after its proof
+   (Rafael, 2026-12-20).
    - **A. Native (proposed):** Python and the libraries bundled in the
      program. No WSL or Docker to start or repair. Costs: the window is
      drawn by Windows instead of GTK, so look and behaviour change in

@@ -1,6 +1,6 @@
 # trelby — the application package: screenplay model, wx editor, import/export, reports
 
-**Role:** All of Trelby's code. One flat package of 76 modules: the
+**Role:** All of Trelby's code. One flat package of 77 modules: the
 screenplay model (`screenplay`, `line`, `undo`), the native Fountain format
 (`fountain`), configuration (`config`,
 `mypickle`), the wx editor (`trelbyframe` → `trelbypanel` → `trelbyctrl`,
@@ -9,7 +9,7 @@ drawn by `viewmode`), the page language and PDF writer (`pml`, `pdf`), import
 `../trelby.process.md`.
 
 **Entry points:**
-- `trelby.main()` (`trelby/trelby.py:151`) — the GUI program; called by
+- `trelby.main()` (`trelby/trelby.py:146`) — the GUI program; called by
   `../trelby.py`.
 - `fountain.load(text, cfgGl)` / `fountain.generate(sp)` — the native
   `.fountain` format without any GUI (`tests/test_fountain.py`).
@@ -453,7 +453,7 @@ Model and file format
   `trelby/backups.py:177`), else `snapshot` and `prune`.
 - `sample.fountain` — sample script (upstream's, converted 2026-10-25),
   loaded by a test-mode hotkey
-  (`trelby/trelbyctrl.py:1940`).
+  (`trelby/trelbyctrl.py:1942`).
 
 Configuration
 - `config.py` — `Config` (per script: element widths/indents/spacing and
@@ -471,8 +471,8 @@ Configuration
   the global spell-checker dictionary (`trelby/globaldata.py:17`).
 
 Application and editor (wx)
-- `trelby.py` — `MyApp.OnInit` (startup sequence, `trelby/trelby.py:39`)
-  and `main()`; loads translations at import time (`trelby/trelby.py:34`).
+- `trelby.py` — `MyApp.OnInit` (startup sequence, `trelby/trelby.py:40`)
+  and `main()`; loads translations at import time (`trelby/trelby.py:35`).
 - `trelbyframe.py` — `MyFrame`: menus, toolbar, tabs, status area;
   `On<Command>` handlers for every menu item, mostly forwarding to the
   current `MyCtrl`; open/import into a tab; exit, whose Save saves every modified tab and
@@ -588,18 +588,24 @@ Application and editor (wx)
   `ID_SCRIPT_SYNC`, `ID_SCRIPT_REVIEW` for the film) and `idToLTMap` (right-click "Element type" ids →
   line types, `trelby/ids.py:93`).
 - `misc.py` — platform flags, `progPath` / `confPath` (`misc.init`,
-  `trelby/misc.py:23`), `version` (`trelby/misc.py:20`), and shared widgets:
-  `MyTabCtrl` (tab bar, `trelby/misc.py:287`), `MyStatus` (status area
-  with the zoom control, `trelby/misc.py:156`), `MyFSButton`, `CheckBoxDlg`
-  (`trelby/misc.py:761`), `ScriptChooserDlg`, `TextDlg`, `TextInputDlg`,
-  `KeyDlg`, `MRUFiles` (`trelby/misc.py:1064`).
+  `trelby/misc.py:24`), `version` (`trelby/misc.py:21`), and shared widgets:
+  `MyTabCtrl` (tab bar, `trelby/misc.py:308`), `MyStatus` (status area
+  with the zoom control, `trelby/misc.py:177`), `MyFSButton`, `CheckBoxDlg`
+  (`trelby/misc.py:790`), `ScriptChooserDlg`, `TextDlg`, `TextInputDlg`,
+  `KeyDlg`, `MRUFiles` (`trelby/misc.py:1093`).
 - `gutil.py` — GUI helpers: listbox select/add, stock buttons,
   `showTempPDF` (temp file + viewer, `trelby/gutil.py:82`).
 - `util.py` — text and number helpers, the text-measuring DC,
-  `eventKeyCode` (key code of a char event, `trelby/util.py:209`), `Key`
-  (keyboard shortcut ↔ int, `trelby/util.py:820`), file load/write
-  (`trelby/util.py:999-1091`), PDF viewer lookup and launch
-  (`trelby/util.py:1206-1269`).
+  `eventKeyCode` (key code of a char event, `trelby/util.py:215`), `Key`
+  (keyboard shortcut ↔ int, `trelby/util.py:826`), file load/write
+  (`trelby/util.py:1005-1097`), PDF viewer lookup and launch
+  (`trelby/util.py:1180-1209`).
+- `winui.py` — what the program needs from Windows itself, used only there
+  (installer/windows-app/2): `setDpiAware` (called by `main()` before the
+  app: the main screen's scale everywhere), `screenScale` (also for
+  `misc.scaleSizes`, `trelby/misc.py:80`, the tab bar and status sizes),
+  `setAppearance` (menus and dialogs dark with the writer's theme, set at
+  the start; needs wxPython 4.4), `logToFile`.
 - `error.py` — `TrelbyError`, `ConfigError`, `MiscError`.
 - `translations.py` — `trelby_translations_load()`: picks the gettext
   catalog in `locales/` from `$LANG` and installs `_` as a builtin
@@ -676,12 +682,13 @@ Dialogs
   replace is one undo step per hit (`trelby/finddlg.py:403`).
 - `spellcheck.py` — the dictionary languages `LANGUAGES` (`en`:
   `dict_en.dat`; `pt-BR`: Hunspell `pt_BR` through `pyenchant`,
-  spellcheck/pt-br/1, `trelby/spellcheck.py:7`); word list `dict_en.dat`
+  spellcheck/pt-br/1, `trelby/spellcheck.py:10`); word list `dict_en.dat`
   (`loadDict`), `loadLanguage(lang)` → None or the message naming the
-  missing dictionary and how to get it (`trelby/spellcheck.py:64`),
+  missing dictionary and how to get it (`trelby/spellcheck.py:67`),
   `suggest(lang, word, dicts)` (up to 5: Hunspell's, after the user's words
   within edit distance 2, or the closest `dict_en.dat` words then the
-  user's, `trelby/spellcheck.py:97`), user dictionaries (`Dict`),
+  user's, `trelby/spellcheck.py:107`); Hunspell reads `<progPath>/dictionaries/`
+  when there is one (the program installed on Windows), user dictionaries (`Dict`),
   `SpellChecker(sp, gScDict, lang)` (walks the script word by word; a word
   is known in the language's dictionary, as written or lower-cased, in
   `SCRIPT_WORDS` (`int`, `ext`, `est`), in character names, the script's
@@ -747,22 +754,25 @@ Data and folders
   Mocap Studio needs (Rafael, 2026-10-27); only the `en` catalog is kept
   (`locales/CLAUDE.md`).
 - **`TRELBY_TESTING` env var** makes `config`, `misc`, `util` and `gutil`
-  import a `Mock` instead of `wx` (`trelby/config.py:14-19`) and leaves
-  `ConfigGlobal.commands` empty (`trelby/config.py:742-745`).
+  import a `Mock` instead of `wx` (`trelby/config.py:15-20`) and leaves
+  `ConfigGlobal.commands` empty (`trelby/config.py:743-746`).
 - **Text input is Latin-1 only when typed**: `util.isValidInputChar`
-  accepts codes 32–255 (`trelby/util.py:219`), but paste, import and
+  accepts codes 32–255 (`trelby/util.py:225`), but paste, import and
   find/replace do not filter (`util.toInputStr` only removes form feeds and
-  turns tabs into `|`, `trelby/util.py:233`). The `toUTF8` / `fromUTF8` /
+  turns tabs into `|`, `trelby/util.py:239`). The `toUTF8` / `fromUTF8` /
   `cleanInput` helpers are identity functions left from the Python 2 code
-  (`trelby/util.py:194-245`). Helvetica and Times measure a character
+  (`trelby/util.py:200-251`). Helvetica and Times measure a character
   above U+00FF like `?` (`trelby/fontinfo.py:50-65`); Courier has no table.
+- **On Windows a `wx.MemoryDC` measures text at 96 dpi** and a window draws
+  at the screen's scale, so `util.permDc` is a `wx.ScreenDC` there
+  (`trelby/util.py:175`).
 - `misc.progPath` is the repository root (parent of `trelby/`,
-  `trelby/misc.py:54`), so resources are addressed as
+  `trelby/misc.py:55`), so resources are addressed as
   `trelby/resources/...` (`trelby/splash.py:39`).
 - Help → Manual makes its page from `doc/manual.xml` each time
   (`manual.py`); nothing builds `trelby/manual.html` any more, and
   `dict_en.dat` / `names.txt` are read uncompressed
-  (`loadMaybeCompressedFile`, `trelby/util.py:1042-1051`).
+  (`loadMaybeCompressedFile`, `trelby/util.py:1048-1057`).
 - The toolbar (vertical, `trelby/trelbyframe.py:257`) has no GTK
   tooltips: GTK placed them by screen position, partly off-screen on
   WSLg, where the window's X position lies on no monitor (seen

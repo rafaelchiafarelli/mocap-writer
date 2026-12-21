@@ -47,7 +47,7 @@ watermarks, the dialogue chart and script comparison all build PML and call
   TTF with ReportLab once and returns its name; otherwise the core font.
   The underline bit is masked with `& 15`.
 - Screen layout and PDF use the same text widths: `fontinfo` gives core-font
-  metrics in mm (`trelby/util.py:528-529`), and script text is always
+  metrics in mm (`trelby/util.py:534-535`), and script text is always
   Courier, 0.6 × size per character.
 
 ## Extension points
@@ -81,7 +81,7 @@ watermarks, the dialogue chart and script comparison all build PML and call
   draws nothing (`trelby/pdf.py:111-114`).
 - A custom font that cannot be used (a name with no file, or a file
   ReportLab cannot read) raises `error.MiscError` (`trelby/pdf.py:325-344`);
-  Export, Print (`MyCtrl.makePDF`, `trelby/trelbyctrl.py:1721`) and
+  Export, Print (`MyCtrl.makePDF`, `trelby/trelbyctrl.py:1723`) and
   Watermark show it in a message box. The script settings only send a
   font that has a file (`trelby/screenplay.py:544-548`).
 - Text widths for Helvetica/Times use Latin-1 tables; a character above

@@ -13,6 +13,7 @@ import trelby.misc as misc
 import trelby.opts as opts
 import trelby.splash as splash
 import trelby.util as util
+import trelby.winui as winui
 import trelby.translations as translations
 from trelby.globaldata import GlobalData
 from trelby.trelbyframe import MyFrame
@@ -56,16 +57,7 @@ class MyApp(wx.App):
         gd = GlobalData()
 
         if misc.isWindows:
-            major = sys.getwindowsversion()[0]
-            if major < 5:
-                wx.MessageBox(
-                    _(
-                        "You seem to have a version of Windows\nolder than Windows 2000, which is the minimum\nrequirement for this program."
-                    ),
-                    _("Error"),
-                    wx.OK,
-                )
-                sys.exit()
+            winui.logToFile(misc.confPath)
 
         if not "unicode" in wx.PlatformInfo:
             wx.MessageBox(
@@ -92,6 +84,9 @@ class MyApp(wx.App):
             # we want to write out a default config file at startup for
             # various reasons, if no default config file yet exists
             util.writeToFile(gd.confFilename, cfgGl.save(), None)
+
+        if misc.isWindows:
+            winui.setAppearance(self, cfgGl.theme == 1)
 
         # refreshGuiConfig()
         gd.cfgGui = config.ConfigGui(gd.cfgGl)
@@ -150,6 +145,9 @@ class MyApp(wx.App):
 
 def main():
     opts.init()
+
+    if sys.platform == "win32":
+        winui.setDpiAware()
 
     myApp = MyApp(0)
 

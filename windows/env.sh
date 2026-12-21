@@ -32,18 +32,21 @@ fi
 win_src="$win_home/src"
 mkdir -p "$win_src"
 rsync -rt --delete --exclude=.git --exclude=__pycache__ --exclude=.trelby \
+    --exclude=/dictionaries --exclude=/trelby/manual.html \
     "$repo/" "$win_src/"
 src_win="$(wslpath -w "$win_src")"
 win_path="$src_win;$src_win\\third_party\\mocap-contracts;$src_win\\third_party\\mocap-contracts\\gen\\python"
 
 # what the program takes from the Docker image, taken from it: VERO's pt-BR
 # dictionary, unmodified, and the manual as one HTML page
-enchant="$win_home/enchant"
-if [ ! -e "$enchant/hunspell/pt_BR.dic" ]; then
+dictionaries="$win_home/dictionaries"
+if [ ! -e "$dictionaries/hunspell/pt_BR.dic" ]; then
     docker build -q -t mocap-writer:dev -f "$repo/docker/Dockerfile" "$repo/docker" >/dev/null
-    mkdir -p "$enchant/hunspell"
+    mkdir -p "$dictionaries/hunspell"
     docker run --rm mocap-writer:dev tar -C /usr/share/hunspell -ch pt_BR.aff pt_BR.dic |
-        tar -C "$enchant/hunspell" -x
+        tar -C "$dictionaries/hunspell" -x
+    docker run --rm mocap-writer:dev cat /usr/share/doc/hunspell-pt-br/copyright \
+        > "$dictionaries/hunspell/LICENSE-pt_BR.txt"
 fi
 if [ ! -e "$win_home/manual.html" ] || [ "$repo/doc/manual.xml" -nt "$win_home/manual.html" ]; then
     docker run --rm -v "$repo":/app:ro -w /app mocap-writer:dev /opt/venv/bin/python -c "
@@ -53,3 +56,4 @@ import trelby.manual as m
 sys.stdout.write(m.build('', 'doc'))" > "$win_home/manual.html"
 fi
 cp "$win_home/manual.html" "$win_src/trelby/manual.html"
+rsync -rt "$dictionaries/" "$win_src/dictionaries/"
