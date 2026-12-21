@@ -1,7 +1,7 @@
 # tests — pytest suite for the screenplay model, import and reports
 
 **Role:** Unit tests that run without a display: they build `Screenplay`
-objects directly and never create the wx GUI. 483 tests.
+objects directly and never create the wx GUI. 488 tests.
 **Entry points:** `docker/test.sh [pytest args]` (the Mocap Studio way: runs
 `python -m pytest` in the `mocap-writer` image, `docker/test.sh:10-12`).
 **Inputs → Outputs:** `tests/fixtures/*` → pass/fail.
@@ -298,7 +298,8 @@ objects directly and never create the wx GUI. 483 tests.
   copy, the file's own text, a newer copy, a stale one), `untitledPending`
   oldest first; `MyCtrl.askRecovery` (recover keeps the copy, decline
   deletes it, the stale warning, no question without a copy) and
-  `MyFrame.offerUntitledRecovery` declined on fake objects. Both questions
+  `MyFrame.offerUntitledRecovery` declined on fake objects; a film's
+  settings leave recovered text marked changed. Both questions
   checked through the real window with a crashed run's copies
   (2026-12-20).
 - `test_backups.py` — safe-writing/backups/1: a film with a picture, a
@@ -307,7 +308,10 @@ objects directly and never create the wx GUI. 483 tests.
   backups folder never copied into itself; order and two copies in one
   second; `prune` keeps the newest and leaves a foreign zip alone; a copy
   unzipped over a damaged film brings it back; an agent can't make one;
-  the default of 20.
+  the default of 20. safe-writing/backups/2: `take` skips when nothing a
+  copy holds changed, keeps the limit, off at 0; `MyFrame.backupFilm` on a
+  fake frame, a failure in the title. Open, save, save unchanged and save
+  then exit checked through the real window (2026-12-20).
 - `test_saveall.py` — `MyFrame.saveAll` on fake tabs: every modified tab
   is saved, and one left unsaved (Save As cancelled) calls the exit off.
 - `test_wxnames.py` — every `wx.<name>` used in `trelby/` exists in the

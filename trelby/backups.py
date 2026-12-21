@@ -13,7 +13,9 @@ import datetime
 import os
 import re
 import tempfile
+import threading
 import zipfile
+import zlib
 
 from mocap_contracts import film as cf
 
@@ -40,6 +42,9 @@ SKIP_EXTENSIONS = frozenset(
 
 # folders never copied, wherever they are
 SKIP_FOLDERS = frozenset([".git", "__pycache__"])
+
+# one copy at a time: a save's copy runs in a thread (MyFrame.backupFilm)
+_lock = threading.Lock()
 
 _NAME = re.compile(r"^\d{8}T\d{6}-[a-z-]+\.zip$")
 
@@ -165,3 +170,43 @@ def prune(film, keep):
         p.unlink()
 
     return gone
+
+
+# whether the newest copy already holds exactly the files a copy would hold
+# now, by name and CRC
+def isCopied(film):
+    newest = copies(film)[:1]
+
+    if not newest:
+        return False
+
+    try:
+        with zipfile.ZipFile(newest[0]) as z:
+            held = {i.filename: i.CRC for i in z.infolist()}
+    except (OSError, zipfile.BadZipFile):
+        return False
+
+    files = filesOf(film, film.root / PATH)
+
+    if set(files) != set(held):
+        return False
+
+    return all(zlib.crc32((film.root / r).read_bytes()) == held[r] for r in files)
+
+
+# what the editor calls (safe-writing/backups/2): a copy, then prune.
+# nothing when keep is 0 (backups off) or nothing changed since the newest
+# copy, so saving again and again does not push the older copies out.
+# returns the zip's path or None.
+def take(film, reason, keep, now=None):
+    if keep <= 0:
+        return None
+
+    with _lock:
+        if isCopied(film):
+            return None
+
+        path = snapshot(film, reason, now)
+        prune(film, keep)
+
+        return path

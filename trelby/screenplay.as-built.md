@@ -177,10 +177,10 @@ Export
   `Config.__init__` (`trelby/config.py:447-514`); an Enter/Tab row in
   `ConfigGlobal.__init__` (`trelby/config.py:695-739`); a `ChangeTo<Type>`
   command in the alphabetical command list (`trelby/config.py:742`), a
-  `cmdChangeTo<Type>` in `MyCtrl` (`trelby/trelbyctrl.py:1750-1776`) and a
+  `cmdChangeTo<Type>` in `MyCtrl` (`trelby/trelbyctrl.py:1759-1785`) and a
   `to<Type>Cmd` here (`trelby/screenplay.py:2994-3019`); a menu id in
   `trelby/ids.py:83-103` and the right-click menu
-  (`trelby/trelbyframe.py:369-377`); entries in the export maps `htmlMap`
+  (`trelby/trelbyframe.py:375-383`); entries in the export maps `htmlMap`
   (`trelby/screenplay.py:254`), `xmlMap` (`trelby/screenplay.py:375`) and
   `trelby/fountain.py` (parse and generate); pagination rules if it should not end a page
   (`trelby/screenplay.py:1298-1374`); `findError` rules if it has sequencing
@@ -198,7 +198,7 @@ Export
   switches are settings.
 - **Import** produces `lines` only; whatever imports must give lines that
   satisfy the invariants above before `reformatAll` + `paginate`
-  (`trelby/trelbyctrl.py:534-536`).
+  (`trelby/trelbyctrl.py:543-545`).
 
 ## Gotchas
 
