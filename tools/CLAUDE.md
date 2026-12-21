@@ -27,7 +27,7 @@ nothing → a neutral film root.
 ## Key facts / gotchas
 - `spellcheck.loadDict` reads the plain `dict_en.dat`; a `.gz` is read
   only when the plain file is missing (`loadMaybeCompressedFile`,
-  `trelby/util.py:1042-1051`), and nothing builds one any more.
+  `trelby/util.py:1048-1057`), and nothing builds one any more.
 - `update_icns.py` (the macOS icon) was removed with `resources_mac/`
   (2026-10-31).
 

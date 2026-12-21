@@ -52,7 +52,7 @@ build step); open `architecture/index.html` in a browser.
   and `refentry.xml` were removed 2026-10-31): Help → Manual makes the page
   from `manual.xml` (`trelby/manual.py`), so edits to this folder show at
   the next opening.
-- `version.xml` duplicates the version in `trelby/misc.py:20`; nothing
+- `version.xml` duplicates the version in `trelby/misc.py:21`; nothing
   keeps them in sync.
 - Out of scope for the as-built rule: the manual is user documentation, not
   updated per code change unless a task says so.

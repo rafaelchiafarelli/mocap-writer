@@ -9,6 +9,7 @@ import trelby.mypickle as mypickle
 import trelby.pml as pml
 import trelby.screenplay as screenplay
 import trelby.util as util
+import trelby.winui as winui
 from trelby.error import ConfigError
 
 if "TRELBY_TESTING" in os.environ:
@@ -1282,7 +1283,11 @@ class ConfigGlobal:
         v.addStrBinary("fontBoldItalic", "", "FontBoldItalic")
 
         # default script directory
-        v.addStrUnicode("scriptDir", misc.progPath, "DefaultScriptDirectory")
+        scriptDir = misc.progPath
+        if misc.isWindows:
+            scriptDir = os.path.join(os.path.expanduser("~"), "Documents")
+
+        v.addStrUnicode("scriptDir", scriptDir, "DefaultScriptDirectory")
 
         # colors
         v.addColor("text", 0, 0, 0, "TextFG", _("Text foreground"))
@@ -1584,10 +1589,18 @@ class ConfigGlobal:
             fn[3] = "Monospace Bold Italic 12"
 
         elif misc.isWindows:
-            fn[0] = "0;-13;0;0;0;400;0;0;0;0;3;2;1;49;Courier New"
-            fn[1] = "0;-13;0;0;0;700;0;0;0;0;3;2;1;49;Courier New"
-            fn[2] = "0;-13;0;0;0;400;255;0;0;0;3;2;1;49;Courier New"
-            fn[3] = "0;-13;0;0;0;700;255;0;0;0;3;2;1;49;Courier New"
+            # 10 points on this screen, and rows a quarter taller
+            h = round(10 * 96 / 72 * winui.screenScale())
+            self.fontYdelta = round(h * 1.25)
+
+            for i, (weight, italic) in enumerate(
+                ((400, 0), (700, 0), (400, 255), (700, 255))
+            ):
+                fn[i] = "0;-%d;0;0;0;%d;%d;0;0;0;3;2;1;49;Courier New" % (
+                    h,
+                    weight,
+                    italic,
+                )
 
         else:
             raise ConfigError(_("Unknown platform"))

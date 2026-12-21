@@ -468,7 +468,8 @@ Check yourself:
 
 ## 6. Around the code (goldenrod) — what surrounds a change
 
-The program runs and is tested in one Docker image. Every change travels a
+The program is developed and tested in one Docker image, and built for
+Windows from the same source. Every change travels a
 fixed branch chain and carries its as-built docs in the same commit. Bugs
 are written down and fixed when they get in the way.
 
@@ -481,6 +482,12 @@ Parts:
   need no rebuild. Files: `docker/Dockerfile`, `docker/requirements.in`,
   `docker/requirements.lock`, `docker/run.sh`. Hands the same environment
   to the editor (`run.sh`) and to the tests (`test.sh`).
+- **Windows program** — the same source with Windows' own Python, for the
+  installed writer: libraries from its own hashed lock, bundled into a
+  folder by PyInstaller and checked in its real window. What differs there
+  (screen scale, dark dialogs, settings folder) is in `trelby/winui.py`.
+  Files: `windows/build.sh`, `windows/writer.spec`, `windows/check.py`,
+  `windows/test.sh`. Hands the program folder to the installer.
 - **Test suite** — pytest over `tests/`, without a display:
   `TRELBY_TESTING` makes the modules import a mock instead of wx. It drives
   the model, Fountain, the film and its records directly. Files: `tests/`,

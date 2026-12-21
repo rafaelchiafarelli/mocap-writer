@@ -892,7 +892,9 @@ class MyCtrl(wx.Control):
         if misc.doDblBuf:
             size = self.GetClientSize()
 
-            sb = wx.Bitmap(size.width, size.height)
+            # a window not laid out yet has no size, and wx makes no empty
+            # bitmap
+            sb = wx.Bitmap(max(1, size.width), max(1, size.height))
             old = getattr(self.__class__, "screenBuf", None)
 
             if (
