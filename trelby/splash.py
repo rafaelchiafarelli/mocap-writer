@@ -85,6 +85,12 @@ class SplashWindow(wx.Frame):
 
         util.drawText(dc, "http://www.trelby.org/", 200, 185, util.ALIGN_RIGHT)
 
+        # the installed version (windows/build.sh), if this is one
+        if misc.build():
+            util.drawText(
+                dc, "mocap-writer %s" % misc.build(), 10, 205, util.ALIGN_LEFT
+            )
+
         if self.quote:
             dc.SetFont(self.sourceFont)
             dc.DrawText(self.quote.source, 50, 280)

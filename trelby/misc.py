@@ -124,6 +124,18 @@ def getFullPath(relative):
     return progPath + "/" + relative
 
 
+# what is installed on Windows: "2026.12.20 (commit)", from the version.txt
+# windows/build.sh puts beside the program; "" when run from the source
+def build():
+    try:
+        with open(getFullPath("version.txt"), encoding="utf-8") as f:
+            version, commit = f.read().split()
+    except (OSError, ValueError):
+        return ""
+
+    return "%s (%s)" % (version, commit)
+
+
 # TODO: move all GUI stuff to gutil
 
 

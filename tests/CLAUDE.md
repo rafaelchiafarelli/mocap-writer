@@ -1,7 +1,7 @@
 # tests — pytest suite for the screenplay model, import and reports
 
 **Role:** Unit tests that run without a display: they build `Screenplay`
-objects directly and never create the wx GUI. 493 tests.
+objects directly and never create the wx GUI. 494 tests.
 **Entry points:** `docker/test.sh [pytest args]` (the Mocap Studio way: runs
 `python -m pytest` in the `mocap-writer` image, `docker/test.sh:10-12`).
 **Inputs → Outputs:** `tests/fixtures/*` → pass/fail.
@@ -317,7 +317,8 @@ objects directly and never create the wx GUI. 493 tests.
 - `test_winui.py` — installer/windows-app/2, on fakes so it runs in Docker
   too: sizes scaled, the screen font for a 150 % screen, a PDF opened by
   Windows' program or the one set, the log with no console, the
-  dictionaries beside the program. The rest checked through the real
+  dictionaries beside the program (an unreadable one is said), the installed
+  version. The rest checked through the real
   window on Windows (2026-12-20).
 - `test_wxnames.py` — every `wx.<name>` used in `trelby/` exists in the
   installed wxPython (names removed in wxPython 4 fail only when their

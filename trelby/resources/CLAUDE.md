@@ -5,7 +5,7 @@
 **Entry points:** none; read by `MyFrame.addTB` (toolbar SVGs,
 `trelby/trelbyframe.py:263-305`), `MyFrame.mySetIcons` (window icons,
 `trelby/trelbyframe.py:523-531`), `SplashWindow` (`trelby/splash.py:39`,
-`trelby/splash.py:124`), `MyFSButton` (`trelby/misc.py:152`).
+`trelby/splash.py:130`), `MyFSButton` (`trelby/misc.py:164`).
 **Inputs → Outputs:** static files → bitmaps and text in the GUI.
 
 ## Files
@@ -23,7 +23,7 @@
   its size, `trelby/splash.py:84-86`).
 - `quotes.txt` — splash quotes: one to three lines, then the source on a
   line indented by two spaces; `#` comments; UTF-8
-  (`trelby/splash.py:121-164`).
+  (`trelby/splash.py:127-170`).
 - `README` — the non-custom icons come from the Faenza icon set, GPL.
 
 ## Key facts / gotchas
