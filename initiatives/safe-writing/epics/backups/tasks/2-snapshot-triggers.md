@@ -1,5 +1,6 @@
 ## 2. When a copy is taken
 
+- **Status:** Done (2026-12-20) — `backups.take`, `MyFrame.backupFilm` on Open film (before anything changes) and in `MyCtrl.saveFile`; no copy when nothing changed; checked through the real window.
 - **Type:** code
 - **Depends on:** backups/1; decision 3 of `safe-writing.md` (on Open film and on Save)
 - **Contract:**

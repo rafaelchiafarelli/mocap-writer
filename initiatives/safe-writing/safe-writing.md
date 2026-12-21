@@ -24,19 +24,20 @@ Rafael made it the project's main line that day.
   bible.
 - **Autosave never runs the real Save.** Save numbers scenes and can stop
   to ask "Renumber all scenes?" (`MyCtrl.numberScenes`,
-  `trelby/trelbyctrl.py:401`), rewrites the title block and renames
-  records (`MyCtrl.saveFile`, `trelby/trelbyctrl.py:260`). Every 5 minutes
+  `trelby/trelbyctrl.py:410`), rewrites the title block and renames
+  records (`MyCtrl.saveFile`, `trelby/trelbyctrl.py:264`). Every 5 minutes
   that would interrupt typing and change numbers by itself. Autosave
   writes a recovery copy instead; the script file changes only on Save.
 - Writing comes first: autosave and backups never hold up typing; a
   failure is shown once in the status area, never as a dialog every 5
   minutes.
-- No change to `mocap-contracts` expected: a backups folder inside the
-  film root is a new part added with `Film.addPart`, as `source/` is
-  (`trelby/film.py:188`).
+- No change to `mocap-contracts`: the parts' names in `film.json` are a
+  fixed list there (`backups` is not in it, found 2026-12-20), so
+  `backups/` is a plain folder in the film root, not a part, as a film's
+  `analysis/` is.
 
 **Decided (Rafael, 2026-12-20, "pode seguir com as propostas"):**
-1. **Where the backups go** — inside the film root, a `backups/` part
+1. **Where the backups go** — inside the film root, a `backups/` folder
    that travels with the film. Neither place protects against the disk
    failing (both are on G:).
 2. **How many are kept** — the last 20.
