@@ -45,9 +45,8 @@ was done on 2026-10-31.
 
 - **Plan from 2026-12-20** — the order after the installer
   (`README.md`, "Plan from 2026-12-20").
-- **installer** — two decisions: go on with the native Windows program
-  after trying its proof (`windows-app/1`, done 2026-12-20), and what becomes a version
-  (`installer/installer.md`).
+- **installer** — after writing with the installed program: remove the
+  Docker shortcut, or keep both (`installer/installer.md`).
 - **visual-references** — four decisions: its order with workflow-link,
   the library as a film root, going online only on Search, and personal
   references as inspiration, not assets

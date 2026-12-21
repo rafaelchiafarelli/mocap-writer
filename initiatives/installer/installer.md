@@ -1,7 +1,8 @@
 # installer — mocap-writer
 
-**Status:** Started (2026-12-20): Rafael chose to go on with the
-native program after its proof (`windows-app/1`).
+**Status:** Built (2026-12-20): all six tasks done, first version
+`2026.12.20`. The folder stays until Rafael has installed it and decides
+about the Docker shortcut.
 
 **Goal:** Rafael installs mocap-writer on Windows like any other program:
 one `mocap-writer-setup-<version>.exe`, an icon, an entry in Windows'
@@ -69,5 +70,14 @@ copy of a real film, write, save, close; the settings are his; install a
 newer version over it, then the earlier one again; uninstall; the film and
 the settings are still there. The film then opens in the Docker writer with
 no problem listed. After it, Rafael decides if the shortcut goes.
+
+**Gate result (2026-12-20, Rafael's PC):** passed by script: installed,
+updated, taken back to the earlier version, refused while the writer was
+open, uninstalled; a copy of a real film opened in 0.4 s with his settings,
+written in, saved and closed, the typed text the only difference, and no
+problem in the Docker writer. Films and settings were the same before and
+after. WSL was not shut down (it was in use): instead, the running program
+loaded no file from outside its folder and Windows. Left for Rafael: the
+first real install, and long writing.
 
 Epics: `epics/README.md`.
