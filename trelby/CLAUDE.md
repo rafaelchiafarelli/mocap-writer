@@ -437,20 +437,25 @@ Model and file format
 - `backups.py` — copies of a film (safe-writing/backups/1), no wx:
   `snapshot(film, reason, now)` → `<film root>/backups/
   <yyyymmddThhmmss>-<reason>.zip` with every file of the film root by its
-  relative path (`trelby/backups.py:116`), written to a temp name and
+  relative path (`trelby/backups.py:160`), written to a temp name and
   renamed; two in one second take the next second. Left out (`wanted`,
-  `filesOf`, `trelby/backups.py:63-110`): the `backups/` folder itself,
+  `filesOf`, `trelby/backups.py:104-154`): the `backups/` folder itself,
   `.git`, links, `.tmp-*`, files of `MAX_BYTES` (5 MB) or more, and
   `SKIP_EXTENSIONS` (pictures, `.blend`, video, audio, 3D, archives,
   office files, `.pdf`). `folderOf` makes the folder and refuses with
   `OwnerError` a program that doesn't own `film.json`
-  (`trelby/backups.py:54`); `copies(film)` newest first, only names it
-  writes; `prune(film, keep)` (`trelby/backups.py:166`). The copy is what
+  (`trelby/backups.py:62`); `copies(film)` newest first, only names it
+  writes; `prune(film, keep)` (`trelby/backups.py:214`). The copy is what
   is on disk: unsaved script text is `autosave.py`'s.
   `take(film, reason, keep)` is what the editor calls (backups/2,
-  `trelby/backups.py:201`): under a lock, nothing when `keep` is 0 or the
+  `trelby/backups.py:256`): under a lock, nothing when `keep` is 0 or the
   newest copy holds the same files (`isCopied`, names and CRC,
-  `trelby/backups.py:177`), else `snapshot` and `prune`.
+  `trelby/backups.py:225`), else `snapshot` and `prune`.
+  A film database (`*.sqlite`) goes in at any size, as a whole copy made by
+  `mocap_contracts.db.copy` while other programs work in it
+  (`databaseBytes`, `trelby/backups.py:77`), a damaged one as it is;
+  its `-journal` never. Two of them are the same when their records are
+  (`sameRecords`, `trelby/backups.py:92`): opening one changes its bytes.
 - `sample.fountain` — sample script (upstream's, converted 2026-10-25),
   loaded by a test-mode hotkey
   (`trelby/trelbyctrl.py:1942`).

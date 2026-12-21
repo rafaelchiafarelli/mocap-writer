@@ -1,7 +1,7 @@
 # tests — pytest suite for the screenplay model, import and reports
 
 **Role:** Unit tests that run without a display: they build `Screenplay`
-objects directly and never create the wx GUI. 496 tests.
+objects directly and never create the wx GUI. 500 tests.
 **Entry points:** `docker/test.sh [pytest args]` (the Mocap Studio way: runs
 `python -m pytest` in the `mocap-writer` image, `docker/test.sh:10-12`).
 **Inputs → Outputs:** `tests/fixtures/*` → pass/fail.
@@ -312,6 +312,9 @@ objects directly and never create the wx GUI. 496 tests.
   copy holds changed, keeps the limit, off at 0; `MyFrame.backupFilm` on a
   fake frame, a failure in the title. Open, save, save unchanged and save
   then exit checked through the real window (2026-12-20).
+  film-database safety/1: the database in the zip is whole while another
+  process writes, at any size, not copied again when only opened, and a
+  damaged one doesn't stop the copy.
 - `test_saveall.py` — `MyFrame.saveAll` on fake tabs: every modified tab
   is saved, and one left unsaved (Save As cancelled) calls the exit off.
 - `test_winui.py` — installer/windows-app/2, on fakes so it runs in Docker

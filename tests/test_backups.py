@@ -1,9 +1,13 @@
 import tests.u as u  # first: trelby.util cannot be the first trelby module loaded
 
 import datetime
+import subprocess
+import sys
 import zipfile
 
+import mocap_contracts as mc
 import pytest
+from mocap_contracts import db
 
 import trelby.backups as backups
 import trelby.config as config
@@ -198,3 +202,118 @@ def test_backup_film_notes(tmp_path):
     trelbyframe.MyFrame.backupFilm(frame, g, "open", wait=True)
     assert frame.backupNote.startswith("backup failed: ")
     assert len(frame.titles) == 2
+
+
+# film-database safety/1: the film's database in the copy, whole
+
+
+def _request(n, what):
+    return mc.Request(
+        id="request-w-%d" % n,
+        to="creator",
+        what=what,
+        source="script.fountain",
+        time="2026-01-01T00:00:00Z",
+        status=mc.RequestStatus.Value("REQUEST_STATUS_OPEN"),
+        scenes=["1"],
+        **{"from": "props"},
+    )
+
+
+def _heldDatabase(z):
+    with zipfile.ZipFile(z) as zf:
+        return zf.read("workflow.sqlite")
+
+
+# groups of three records until told to stop, run in another process
+_WRITER = """
+import sys, time
+import tests.u
+from mocap_contracts import db
+from tests.test_backups import _request
+n = 0
+with db.open(sys.argv[1]) as d:
+    while True:
+        n += 3
+        with d.group():
+            for i in range(3):
+                d.requests.create(_request(n + i, str(n)))
+        print(n, flush=True)
+        time.sleep(0.01)
+"""
+
+
+def test_database_written_meanwhile_is_whole(tmp_path):
+    f = _film(tmp_path)
+    p = subprocess.Popen(
+        [sys.executable, "-c", _WRITER, str(f.root / "workflow.sqlite")],
+        stdout=subprocess.PIPE,
+        text=True,
+    )
+    sizes = []
+
+    try:
+        p.stdout.readline()
+
+        for i in range(8):
+            with db.snapshot(_heldDatabase(backups.snapshot(f, "save", now=_at(i)))) as d:
+                whats = [r.what for r in d.requests.list()]
+
+            assert whats and all(whats.count(w) == 3 for w in set(whats))
+            sizes.append(len(whats))
+            p.stdout.readline()
+    finally:
+        p.kill()
+        p.wait()
+
+    assert sizes[0] < sizes[-1], "nobody was writing: this proves nothing"
+
+
+def test_database_in_the_copy_whatever_its_size(tmp_path, monkeypatch):
+    f = _film(tmp_path)
+
+    with db.open(f.root / "workflow.sqlite") as d:
+        d.requests.create(_request(1, "one"))
+
+    (f.root / "workflow.sqlite-journal.txt").write_text("a text of the film\n")
+    monkeypatch.setattr(backups, "MAX_BYTES", 1000)
+    z = backups.snapshot(f, "save", now=_at(0))
+
+    assert "workflow.sqlite" in _names(z)
+    assert "workflow.sqlite-journal.txt" in _names(z)
+    assert not backups.wanted(["workflow.sqlite-journal"], 10)
+
+    # restored by hand, it opens as the film's
+    with zipfile.ZipFile(z) as zf:
+        zf.extract("workflow.sqlite", tmp_path / "restored")
+
+    with db.open(tmp_path / "restored" / "workflow.sqlite") as d:
+        assert d.requests.list() == [_request(1, "one")]
+
+
+def test_database_opened_but_not_changed_makes_no_copy(tmp_path):
+    f = _film(tmp_path)
+    path = f.root / "workflow.sqlite"
+    db.open(path).close()
+    before = path.read_bytes()
+
+    assert backups.take(f, "open", 5, now=_at(0))
+    db.open(path).close()
+    assert path.read_bytes() != before  # opening writes in the file
+    assert backups.take(f, "save", 5, now=_at(1)) is None
+
+    with db.open(path) as d:
+        d.requests.create(_request(1, "one"))
+
+    assert backups.take(f, "save", 5, now=_at(2))
+    assert backups.take(f, "save", 5, now=_at(3)) is None
+
+
+def test_damaged_database_does_not_stop_the_copy(tmp_path):
+    f = _film(tmp_path)
+    (f.root / "workflow.sqlite").write_bytes(b"not a database, and long enough" * 50)
+    z = backups.take(f, "open", 5, now=_at(0))
+
+    assert "script.fountain" in _names(z)
+    assert _heldDatabase(z) == b"not a database, and long enough" * 50
+    assert backups.take(f, "save", 5, now=_at(1)) is None

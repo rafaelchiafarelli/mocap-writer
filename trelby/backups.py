@@ -6,17 +6,21 @@
 # saved (the unsaved text is autosave's), the bible, annotations, settings,
 # front matter, history and ids, and any other text file in the film root.
 # Pictures, .blend files and other binaries, and any file over MAX_BYTES,
-# stay out. Restoring is by hand: unzip a copy over the film root
+# stay out. The film's database goes in at any size, as a whole copy taken
+# by mocap-contracts while other programs work in it, never by reading the
+# file, which could catch a save halfway. Restoring is by hand: unzip a copy over the film root
 # (Rafael, 2026-12-20).
 
 import datetime
 import os
 import re
+import sqlite3
 import tempfile
 import threading
 import zipfile
 import zlib
 
+from mocap_contracts import db
 from mocap_contracts import film as cf
 
 PATH = "backups"
@@ -40,6 +44,10 @@ SKIP_EXTENSIONS = frozenset(
     """.split()
 )
 
+# a film's database, and what SQLite keeps beside it while one is written
+DATABASE = ".sqlite"
+SKIP_ENDINGS = (".sqlite-journal", ".sqlite-wal", ".sqlite-shm")
+
 # folders never copied, wherever they are
 SKIP_FOLDERS = frozenset([".git", "__pycache__"])
 
@@ -59,6 +67,39 @@ def folderOf(film):
     return path
 
 
+def isDatabase(name):
+    return name.lower().endswith(DATABASE)
+
+
+# the bytes of the database at path, at one moment. a damaged one goes in as
+# it is: the rest of the film must have its copy all the same. raises
+# DatabaseBusy when another program keeps it longer than db.copy waits.
+def databaseBytes(path):
+    with tempfile.TemporaryDirectory() as folder:
+        whole = os.path.join(folder, "copy")
+
+        try:
+            db.copy(path, whole)
+        except sqlite3.DatabaseError:
+            whole = path
+
+        with open(whole, "rb") as fp:
+            return fp.read()
+
+
+# whether two databases, as bytes, hold the same records. their bytes differ
+# even so: opening one writes in it.
+def sameRecords(a, b):
+    if a == b:
+        return True
+
+    try:
+        with db.snapshot(a) as one, db.snapshot(b) as other:
+            return one.digest() == other.digest()
+    except Exception:
+        return False
+
+
 # whether a file (relative path parts, size) goes into a copy
 def wanted(parts, size):
     if any(p in SKIP_FOLDERS for p in parts[:-1]):
@@ -66,8 +107,11 @@ def wanted(parts, size):
 
     name = parts[-1]
 
-    if name.startswith(".tmp-"):
+    if name.startswith(".tmp-") or name.lower().endswith(SKIP_ENDINGS):
         return False
+
+    if isDatabase(name):
+        return True
 
     if os.path.splitext(name)[1].lower() in SKIP_EXTENSIONS:
         return False
@@ -134,7 +178,11 @@ def snapshot(film, reason, now=None):
     try:
         with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as z:
             for rel in filesOf(film, folder):
-                z.write(film.root / rel, rel)
+                if isDatabase(rel):
+                    data = databaseBytes(film.root / rel)
+                    z.writestr(rel, data, zipfile.ZIP_DEFLATED)
+                else:
+                    z.write(film.root / rel, rel)
 
         os.replace(tmp, dest)
     except BaseException:
@@ -173,7 +221,7 @@ def prune(film, keep):
 
 
 # whether the newest copy already holds exactly the files a copy would hold
-# now, by name and CRC
+# now, by name and CRC, and a database by its records
 def isCopied(film):
     newest = copies(film)[:1]
 
@@ -183,6 +231,7 @@ def isCopied(film):
     try:
         with zipfile.ZipFile(newest[0]) as z:
             held = {i.filename: i.CRC for i in z.infolist()}
+            databases = {n: z.read(n) for n in held if isDatabase(n)}
     except (OSError, zipfile.BadZipFile):
         return False
 
@@ -191,7 +240,13 @@ def isCopied(film):
     if set(files) != set(held):
         return False
 
-    return all(zlib.crc32((film.root / r).read_bytes()) == held[r] for r in files)
+    return all(
+        zlib.crc32((film.root / r).read_bytes()) == held[r]
+        for r in files
+        if r not in databases
+    ) and all(
+        sameRecords(data, databaseBytes(film.root / r)) for r, data in databases.items()
+    )
 
 
 # what the editor calls (safe-writing/backups/2): a copy, then prune.
