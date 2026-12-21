@@ -1213,6 +1213,14 @@ class ConfigGlobal:
         # fontYdelta only (ConfigGui), never the PDF.
         v.addInt("zoom", 100, "Zoom", ZOOM_MIN, ZOOM_MAX)
 
+        # minutes between recovery copies of changed scripts, 0 = off
+        # (safe-writing/autosave/1, trelby/autosave.py)
+        v.addInt("autosaveMinutes", 5, "AutosaveMinutes", 0, 60)
+
+        # copies of a film kept in its backups/ folder, 0 = no backups
+        # (safe-writing/backups/1, trelby/backups.py)
+        v.addInt("backupsKept", 20, "BackupsKept", 0, 500)
+
         # the element cycle for Tab (forward) and Shift+Tab (backward)
         # when they convert the current element, see nextTypeTab.
         v.addList(

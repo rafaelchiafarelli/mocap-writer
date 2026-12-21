@@ -72,7 +72,7 @@ Returns `(texts, dpages)` (`trelby/viewmode.py:109-122`):
   `trelby/viewmode.py:565-568`; draft `trelby/viewmode.py:321-327`):
   `paperWidth / chX * fonts[NORMAL].fx` — page width in characters times the
   screen font's character width. `MyCtrl.refreshCache` derives `mm2p` from it
-  (`trelby/trelbyctrl.py:132-135`).
+  (`trelby/trelbyctrl.py:136-139`).
 - `getLineHeight`: `fontYdelta` in draft, `chY * mm2p + 1` otherwise
   (`trelby/viewmode.py:318-319`, `trelby/viewmode.py:462-465`).
 
@@ -107,8 +107,8 @@ Returns `(texts, dpages)` (`trelby/viewmode.py:109-122`):
 - **A new view mode**: subclass `ViewMode`, implement the seven methods,
   add a `VIEWMODE_*` constant and instance in `GlobalData`
   (`trelby/globaldata.py:25-29`, `trelby/globaldata.py:79-83`), a menu item
-  and handler in `MyFrame` (`trelby/trelbyframe.py:147-159`,
-  `trelby/trelbyframe.py:1448-1484`), and widen the `ViewMode` range in
+  and handler in `MyFrame` (`trelby/trelbyframe.py:160-172`,
+  `trelby/trelbyframe.py:1608-1644`), and widen the `ViewMode` range in
   `GlobalData` (`trelby/globaldata.py:62-68`).
 
 ## Gotchas

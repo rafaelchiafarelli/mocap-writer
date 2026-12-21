@@ -231,9 +231,14 @@ Parts:
   `trelby/config.py`. Hands the global data `gd` to every window.
 - **MyFrame** — menus, the vertical toolbar, `MyTabCtrl` (the tabs), a
   splitter with the bible panel on the left and the scripts on the right,
-  `MyStatus` at the top right (element types, page, zoom). Files:
-  `trelby/trelbyframe.py`, `trelby/misc.py`. Hands menu commands to
-  `self.panel.ctrl`, the current tab's editor.
+  `MyStatus` at the top right (element types, page, zoom), and the
+  autosave timer: every 5 minutes a recovery copy of each changed tab
+  goes to the config folder, never the real Save; the title bar says
+  `autosaved hh:mm`; a copy left by a crash is offered back when its
+  script is opened. Opening a film and saving its script also zip the
+  film's text files into its `backups/` folder, the newest 20 kept. Files: `trelby/trelbyframe.py`, `trelby/misc.py`,
+  `trelby/autosave.py`, `trelby/backups.py`. Hands menu commands to `self.panel.ctrl`, the
+  current tab's editor.
 - **One tab (MyPanel)** — `MyCtrl` with its vertical scroll bar, a
   horizontal one under it only while the page is wider than the editor
   (the view also follows the cursor sideways), and the act panel at the
