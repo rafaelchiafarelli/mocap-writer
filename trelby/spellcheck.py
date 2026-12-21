@@ -1,4 +1,7 @@
+import os
+
 import trelby
+import trelby.misc as misc
 import trelby.mypickle as mypickle
 import trelby.util as util
 
@@ -15,6 +18,9 @@ SCRIPT_WORDS = {"int", "ext", "est"}
 
 # Hunspell dictionaries opened, by enchant tag
 hunspell = {}
+
+# per Hunspell tag, a word its dictionary has for sure
+KNOWN_WORDS = {"pt_BR": "casa"}
 
 # words loaded from dict_en.dat.
 gdict = set()
@@ -59,6 +65,31 @@ def loadDict(frame):
     return True
 
 
+# the Hunspell dictionary tag, an enchant.Dict. the program installed on
+# Windows brings its own dictionaries; in Docker they are the image's
+def openHunspell(tag):
+    folder = misc.getFullPath("dictionaries")
+
+    if not os.path.isdir(folder):
+        import enchant
+
+        return enchant.Dict(tag)
+
+    # from inside the folder: Hunspell cannot open a Windows path that has
+    # an accent
+    old = os.getcwd()
+    os.chdir(folder)
+
+    try:
+        os.environ["ENCHANT_CONFIG_DIR"] = "."
+
+        import enchant
+
+        return enchant.Dict(tag)
+    finally:
+        os.chdir(old)
+
+
 # open the dictionary of lang (a LANGUAGES value). returns None when it is
 # ready, else the message saying which one is missing and how to get it
 def loadLanguage(lang, frame=None):
@@ -71,14 +102,19 @@ def loadLanguage(lang, frame=None):
         return None
 
     try:
-        import enchant
+        d = openHunspell(tag)
 
-        hunspell[tag] = enchant.Dict(tag)
+        # Hunspell opens an unreadable dictionary as an empty one, with no
+        # error
+        if not d.check(KNOWN_WORDS[tag]):
+            raise ValueError("empty dictionary")
+
+        hunspell[tag] = d
     except Exception as e:
         return _(
             "The {} dictionary is not installed ({}).\n\n"
-            "It comes with the mocap-writer Docker image (docker/run.sh); "
-            "elsewhere install pyenchant and the hunspell-pt-br package."
+            "It comes with the installed writer and with the mocap-writer "
+            "Docker image (docker/run.sh); elsewhere install pyenchant and the hunspell-pt-br package."
         ).format(lang, e)
 
     return None

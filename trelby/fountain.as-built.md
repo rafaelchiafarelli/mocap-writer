@@ -150,7 +150,7 @@ block → no title page.
   unchanged.
 - Called by: `MyCtrl.readFountain` (Open and Import) / `saveFile` /
   `OnExportScript` (`trelby/trelbyctrl.py:235`, `trelby/trelbyctrl.py:264`,
-  `trelby/trelbyctrl.py:1688-1694`); `pdfimport.main`
+  `trelby/trelbyctrl.py:1690-1696`); `pdfimport.main`
   (`trelby/pdfimport.py:1151`); `tests/test_fountain.py`,
   `tests/test_pdfimport.py`.
 - Uses: `screenplay` constants and `Screenplay`, `titles`, `pml`, `util`,

@@ -1,5 +1,6 @@
 ## 2. What Docker supplied, supplied on Windows
 
+- **Status:** Done (2026-12-20) — `trelby/winui.py` and the Windows branches; Rafael chose to go on with A
 - **Type:** code
 - **Depends on:** 1 (its list; Rafael's go-ahead)
 - **Contract:**
@@ -14,7 +15,7 @@
     - the dark theme, as far as task 1 found possible
     - PDFs opened in Windows' default viewer
     - settings in `%APPDATA%\mocap-writer`, not upstream's
-      `%USERPROFILE%\Trelby\conf` (`trelby/misc.py:70`); the first folder
+      `%USERPROFILE%\Trelby\conf`; the first folder
       shown in the dialogs is a setting, not `MOCAP_WRITER_WORK_DIR`
   - The Docker writer behaves as before
 - **If the list is long:** what does not block writing becomes its own
