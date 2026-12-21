@@ -486,7 +486,7 @@ Baseline: Trelby 2.4.16.2 (`trelby/misc.py:20`) as forked into
   written, put a zip of the film's text files in `<film root>/backups/`
   (`MyFrame.backupFilm`, `trelby/trelbyframe.py:579`;
   `backups.take`, `trelby/backups.py:201`), unless nothing changed since
-  the newest one; the newest `BackupsKept` (20) stay. The save's copy runs
+  the newest one; the newest `BackupsKept` (200) stay. The save's copy runs
   in a thread. Restoring is by hand: with the writer closed, unzip a copy
   over the film root.
 - **Recovery** (safe-writing/autosave/2): opening a script whose copy is

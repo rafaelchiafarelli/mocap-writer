@@ -130,7 +130,7 @@ def test_no_copies_before_the_first(tmp_path):
 
 
 def test_default_kept():
-    assert config.ConfigGlobal().backupsKept == 20
+    assert config.ConfigGlobal().backupsKept == 200
 
 
 # --- safe-writing/backups/2: when a copy is taken ---

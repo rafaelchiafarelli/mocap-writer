@@ -1219,7 +1219,7 @@ class ConfigGlobal:
 
         # copies of a film kept in its backups/ folder, 0 = no backups
         # (safe-writing/backups/1, trelby/backups.py)
-        v.addInt("backupsKept", 20, "BackupsKept", 0, 500)
+        v.addInt("backupsKept", 200, "BackupsKept", 0, 500)
 
         # the element cycle for Tab (forward) and Shift+Tab (backward)
         # when they convert the current element, see nextTypeTab.

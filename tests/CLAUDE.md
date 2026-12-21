@@ -308,7 +308,7 @@ objects directly and never create the wx GUI. 488 tests.
   backups folder never copied into itself; order and two copies in one
   second; `prune` keeps the newest and leaves a foreign zip alone; a copy
   unzipped over a damaged film brings it back; an agent can't make one;
-  the default of 20. safe-writing/backups/2: `take` skips when nothing a
+  the default of 200. safe-writing/backups/2: `take` skips when nothing a
   copy holds changed, keeps the limit, off at 0; `MyFrame.backupFilm` on a
   fake frame, a failure in the title. Open, save, save unchanged and save
   then exit checked through the real window (2026-12-20).

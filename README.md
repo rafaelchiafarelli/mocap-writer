@@ -62,7 +62,7 @@ written with the `mocap_contracts` package.
   history/<yyyy-mm>.jsonl        change log: every record edit, before and after
   ids/w.json                     the writer's id counters
   source/<file>                  the original of an imported script
-  backups/<time>-<reason>.zip    copies of the film's text files, the last 20
+  backups/<time>-<reason>.zip    copies of the film's text files, the last 200
 ```
 
 | File | Written when | Read by |
