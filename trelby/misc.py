@@ -7,6 +7,7 @@ from typing import AnyStr
 import trelby.gutil as gutil
 import trelby.opts as opts
 import trelby.util as util
+import trelby.winui as winui
 
 if "TRELBY_TESTING" in os.environ:
     import unittest.mock as mock
@@ -67,10 +68,30 @@ def init(doWX=True):
                 os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
             )  # Removed the registry function because the older installer creator doesn't work anymore and for portable setups it's pointless to setup a check for a registry key
 
-            confPath = util.getWindowsUnicodeEnvVar("USERPROFILE") + r"\Trelby\conf"
+            confPath = os.path.join(os.environ["APPDATA"], "mocap-writer")
+            scaleSizes(winui.screenScale())
 
         if not os.path.exists(confPath):
             os.makedirs(confPath)
+
+
+# the sizes given in pixels for a 100 % screen, at scale k. only Windows: the
+# window is drawn at the screen's scale there (winui.setDpiAware)
+def scaleSizes(k):
+    global TAB_BAR_HEIGHT
+
+    TAB_BAR_HEIGHT = round(TAB_BAR_HEIGHT * k)
+
+    for cls, names in (
+        (MyStatus, ("X_ELEDIVIDER", "X_ZOOMDIVIDER", "ZOOM_WIDTH", "WIDTH")),
+        (
+            MyTabCtrl,
+            ("PADDING_X", "TEXT_Y", "TAB_WIDTH")
+            + ("ARROW_WIDTH", "ARROW_HEIGHT", "ARROW_SPACING", "ARROW_Y"),
+        ),
+    ):
+        for name in names:
+            setattr(cls, name, round(getattr(cls, name) * k))
 
 
 # convert s, which is returned from the wxWidgets GUI and is an Unicode
@@ -101,6 +122,18 @@ def getBitmap(filename):
 # example.
 def getFullPath(relative):
     return progPath + "/" + relative
+
+
+# what is installed on Windows: "2026.12.20 (commit)", from the version.txt
+# windows/build.sh puts beside the program; "" when run from the source
+def build():
+    try:
+        with open(getFullPath("version.txt"), encoding="utf-8") as f:
+            version, commit = f.read().split()
+    except (OSError, ValueError):
+        return ""
+
+    return "%s (%s)" % (version, commit)
 
 
 # TODO: move all GUI stuff to gutil
@@ -285,6 +318,14 @@ class MyStatus(wx.Window):
 # space than wx.Notebook. note that this control is divided into two parts,
 # MyTabCtrl and MyTabCtrl2, and both must be created.
 class MyTabCtrl(wx.Window):
+    PADDING_X = 10
+    TEXT_Y = 5
+    TAB_WIDTH = 150
+    ARROW_WIDTH = 8
+    ARROW_HEIGHT = 13
+    ARROW_SPACING = 3
+    ARROW_Y = 5
+
     def __init__(self, parent, id, getCfgGui):
         style = wx.FULL_REPAINT_ON_RESIZE
         wx.Window.__init__(self, parent, id, style=style)
@@ -303,19 +344,19 @@ class MyTabCtrl(wx.Window):
 
         # how much padding to leave horizontally at the ends of the
         # control, and within each tab
-        self.paddingX = 10
+        self.paddingX = self.PADDING_X
 
         # starting Y-pos of text in labels
-        self.textY = 5
+        self.textY = self.TEXT_Y
 
         # width of a single tab
-        self.tabWidth = 150
+        self.tabWidth = self.TAB_WIDTH
 
         # width, height, spacing, y-pos of arrows
-        self.arrowWidth = 8
-        self.arrowHeight = 13
-        self.arrowSpacing = 3
-        self.arrowY = 5
+        self.arrowWidth = self.ARROW_WIDTH
+        self.arrowHeight = self.ARROW_HEIGHT
+        self.arrowSpacing = self.ARROW_SPACING
+        self.arrowY = self.ARROW_Y
 
         # initialized in OnPaint since we don't know our height yet
         self.font = None

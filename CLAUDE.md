@@ -8,6 +8,8 @@ program is the `trelby/` package; what it does stage by stage is in
 - `docker/run.sh [work-dir]` — the Mocap Studio way to run the editor
   (on Windows, through the shortcut `docker/windows-shortcut.sh` makes);
   `docker/test.sh [pytest args]` runs the test suite (see `docker/CLAUDE.md`).
+- `windows/make-setup.sh` — the installer of the native Windows program
+  (`windows/CLAUDE.md`).
 - `trelby.py` — imports `trelby.trelby` and calls `main()`
   (`trelby.py:4-6`); command-line flags in `trelby.process.md`, "Inputs".
 **Inputs → Outputs:** source tree → the running editor (Docker) or a test
@@ -34,6 +36,8 @@ run. What the editor writes (the film root, exports, reports) is listed in
 - `trelby/` — the application package (`trelby/CLAUDE.md`).
 - `tests/` — pytest suite (`tests/CLAUDE.md`).
 - `docker/` — image, run and test scripts (`docker/CLAUDE.md`).
+- `windows/` — the writer on Windows' own Python, for tests and builds
+  (`windows/CLAUDE.md`, `initiatives/installer/`).
 - `doc/` — the DocBook user manual (Help → Manual) and the architecture
   overview: `doc/architecture.md` (for AI agents: read it first, then the
   as-built docs) and `doc/architecture/` (the same as HTML pages for
@@ -61,10 +65,10 @@ run. What the editor writes (the film root, exports, reports) is listed in
   `TODO`. Mocap Studio runs and tests only through `docker/`. An upstream
   merge that touches those files is a modify/delete conflict: keep them
   deleted.
-- **Version:** `trelby/misc.py:20` (the splash) and `doc/version.xml` (the
+- **Version:** `trelby/misc.py:21` (the splash) and `doc/version.xml` (the
   manual); nothing keeps them in sync.
 - `--test` mode: no splash, config under `./.trelby`
-  (`trelby/misc.py:49-51`), and the hotkeys `å` / `¤` / `½`
+  (`trelby/misc.py:50-52`), and the hotkeys `å` / `¤` / `½`
   (`trelby/trelbyctrl.as-built.md`).
 
 ## Touchpoints
