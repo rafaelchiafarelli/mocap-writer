@@ -212,9 +212,12 @@ class MiscPanel(wx.Panel):
         dlg.Destroy()
 
     def OnGuessPDF(self, event):
-        viewer, _ = util.getPDFViewer()
+        viewer = util.getPDFViewer()[0]
 
-        if viewer:
+        if misc.isWindows:
+            # empty: the program Windows opens PDFs with
+            self.progEntry.SetValue("")
+        elif viewer:
             self.progEntry.SetValue(viewer)
         else:
             wx.MessageBox(

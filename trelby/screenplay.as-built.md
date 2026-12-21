@@ -14,7 +14,7 @@ run.
 - Line types (`trelby/screenplay.py:17-25`): `SCENE` 1, `ACTION` 2,
   `CHARACTER` 3, `DIALOGUE` 4, `PAREN` 5, `TRANSITION` 6, `SHOT` 7, `NOTE` 8,
   `ACTBREAK` 9. The values are written nowhere: files use the one-character
-  codes from `config._init` (`trelby/config.py:1799-1818`).
+  codes from `config._init` (`trelby/config.py:1812-1831`).
 - The constants are defined **before** the imports
   (`trelby/screenplay.py:4-47`) because `config` and `line` import
   `screenplay` back (circular import).
@@ -173,11 +173,11 @@ Export
 
 - **Element types.** A new type needs: a constant here
   (`trelby/screenplay.py:17-25`); a code character and name in
-  `config._init` (`trelby/config.py:1799`); per-script defaults in
-  `Config.__init__` (`trelby/config.py:447-514`); an Enter/Tab row in
-  `ConfigGlobal.__init__` (`trelby/config.py:695-739`); a `ChangeTo<Type>`
-  command in the alphabetical command list (`trelby/config.py:742`), a
-  `cmdChangeTo<Type>` in `MyCtrl` (`trelby/trelbyctrl.py:1759-1785`) and a
+  `config._init` (`trelby/config.py:1812`); per-script defaults in
+  `Config.__init__` (`trelby/config.py:448-515`); an Enter/Tab row in
+  `ConfigGlobal.__init__` (`trelby/config.py:696-740`); a `ChangeTo<Type>`
+  command in the alphabetical command list (`trelby/config.py:743`), a
+  `cmdChangeTo<Type>` in `MyCtrl` (`trelby/trelbyctrl.py:1761-1787`) and a
   `to<Type>Cmd` here (`trelby/screenplay.py:2994-3019`); a menu id in
   `trelby/ids.py:83-103` and the right-click menu
   (`trelby/trelbyframe.py:375-383`); entries in the export maps `htmlMap`
@@ -190,7 +190,7 @@ Export
   `cfgGl.nextTypeTab(lt)` / `prevTypeTab(lt)`, the `tabOrder` cycle
   (`trelby/screenplay.py:2857`, `trelby/screenplay.py:2871-2876`,
   `trelby/screenplay.py:2885-2886`); the table is in
-  `trelby/config.py:695-739`. `tabMakesNew` decides "new element vs.
+  `trelby/config.py:696-740`. `tabMakesNew` decides "new element vs.
   convert" (`trelby/screenplay.py:1713`).
 - **Typing rules** (auto-capitalize, `INT.`/`EXT.` → Scene, `(` → Paren) are
   hard-coded in `addCharCmd` (`trelby/screenplay.py:2944-2981`) and

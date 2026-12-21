@@ -5,6 +5,7 @@ import glob
 import gzip
 import os
 import re
+import subprocess
 import tempfile
 import time
 from typing import AnyStr, Optional
@@ -167,6 +168,11 @@ def init(doWX=True):
         # we're measuring...
         permDc = wx.MemoryDC()
         permDc.SelectObject(wx.Bitmap(512, 32))
+
+        # on Windows a memory DC measures at 96 dpi and a window draws at
+        # the screen's scale, so the text would be wider than measured
+        if misc.isWindows:
+            permDc = wx.ScreenDC()
 
 
 # like string.upper/lower/capitalize, but we do our own charset-handling
@@ -1168,46 +1174,13 @@ class TimerDev:
         )
 
 
-# Get the Windows default PDF viewer path from registry and return that,
-# or None on errors.
-def _getWindowsPDFViewer():
-    try:
-        import winreg
-
-        # HKCR/.pdf: gives the class of the PDF program.
-        # Example : AcroRead.Document or FoxitReader.Document
-
-        key = winreg.OpenKey(winreg.HKEY_CLASSES_ROOT, ".pdf")
-        pdfClass = winreg.QueryValue(key, "")
-
-        # HKCR/<class>/shell/open/command: the path to the PDF viewer program
-        # Example: "C:\Program Files\Acrobat 8.0\acroread.exe" "%1"
-
-        key2 = winreg.OpenKey(
-            winreg.HKEY_CLASSES_ROOT, pdfClass + r"\shell\open\command"
-        )
-
-        # Almost every PDF program out there accepts passing the PDF path
-        # as the argument, so we don't parse the arguments from the
-        # registry, just get the program path.
-
-        path = winreg.QueryValue(key2, "").split('"')[1]
-
-        if fileExists(path):
-            return path
-    except:
-        pass
-
-    return None
-
-
 # Get a tuple of the default PDF viewer path and args for the current platform
-# and return that, or a tuple of two Nones on errors.
+# and return that, or a tuple of two Nones on errors. On Windows always two
+# Nones: showPDF opens the file with the program Windows has for PDFs.
 def getPDFViewer():
     # list of programs to look for. each item is of the form (name,
     # args). if name is an absolute path only that exact location is
-    # looked at, otherwise PATH is searched for the program (on
-    # Windows, all paths are interpreted as absolute). args is the
+    # looked at, otherwise PATH is searched for the program. args is the
     # list of arguments for the program.
     progs = []
 
@@ -1218,28 +1191,11 @@ def getPDFViewer():
         # xdg-open on a desktop; evince in the Docker image, which has no
         # desktop to hand files to
         progs = [("/usr/bin/xdg-open", ""), ("evince", "")]
-    elif misc.isWindows:
-        # get value via registry if possible, or fallback to old method.
-        viewer = _getWindowsPDFViewer()
-        if viewer:
-            return (viewer, "")
-
-        progs = [
-            (r"C:\Program Files\Adobe\Reader 11.0\Reader\AcroRd32.exe", ""),
-            (r"C:\Program Files\Adobe\Reader 10.0\Reader\AcroRd32.exe", ""),
-            (r"C:\Program Files\Adobe\Reader 9.0\Reader\AcroRd32.exe", ""),
-            (r"C:\Program Files\Adobe\Reader 8.0\Reader\AcroRd32.exe", ""),
-            (r"C:\Program Files\Adobe\Acrobat 7.0\Reader\AcroRd32.exe", ""),
-            (r"C:\Program Files\Adobe\Acrobat 6.0\Reader\AcroRd32.exe", ""),
-            (r"C:\Program Files\Adobe\Acrobat 5.0\Reader\AcroRd32.exe", ""),
-            (r"C:\Program Files\Adobe\Acrobat 4.0\Reader\AcroRd32.exe", ""),
-            (r"C:\Program Files\Foxit Software\Foxit Reader\Foxit Reader.exe", ""),
-        ]
     else:
         # Unknown platform, don't know where to look
         pass
     for name, args in progs:
-        if misc.isWindows or (name[0] == "/"):
+        if name[0] == "/":
             if fileExists(name):
                 return (name, args)
         else:
@@ -1247,22 +1203,6 @@ def getPDFViewer():
             if name:
                 return (name, args)
     return (None, None)
-
-
-# get a windows environment variable in its native unicode format, or None
-# if not found
-def getWindowsUnicodeEnvVar(name):
-    import ctypes
-
-    n = ctypes.windll.kernel32.GetEnvironmentVariableW(name, None, 0)
-
-    if n == 0:
-        return None
-
-    buf = ctypes.create_unicode_buffer("\0" * n)
-    ctypes.windll.kernel32.GetEnvironmentVariableW(name, buf, n)
-
-    return buf.value
 
 
 # show PDF file.
@@ -1281,6 +1221,18 @@ def showPDF(
 
     pdfProgram = cfgGl.pdfViewerPath
     pdfArgs = cfgGl.pdfViewerArgs
+
+    if misc.isWindows:
+        # the viewer that was set, else the one Windows opens PDFs with
+        try:
+            if fileExists(pdfProgram):
+                subprocess.Popen([pdfProgram] + pdfArgs.split() + [filename])
+            else:
+                os.startfile(filename)
+        except OSError:
+            complain()
+
+        return
 
     # If configured pdf viewer does not exist, try finding one
     # automatically
@@ -1321,9 +1273,6 @@ def showPDF(
             args = args + ["--args"] + pdfArgs.split()
         pdfProgram = "/usr/bin/open"
     else:
-        # on Windows, Acrobat complains about "invalid path" if we
-        # give the full path of the program as first arg, so give a
-        # dummy arg.
         args = ["pdf"] + pdfArgs.split() + [filename]
 
     # there's a race condition in checking if the path exists, above, and
