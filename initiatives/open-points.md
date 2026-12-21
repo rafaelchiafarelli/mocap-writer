@@ -43,8 +43,11 @@ was done on 2026-10-31.
 
 ## Decisions for Rafael
 
-- **Plan from 2026-12-20** — a daily-use clone; the order of the rest
+- **Plan from 2026-12-20** — the order after the installer
   (`README.md`, "Plan from 2026-12-20").
+- **installer** — two decisions: a native Windows program or Docker
+  underneath (before it starts), and what becomes a version
+  (`installer/installer.md`).
 - **visual-references** — four decisions: its order with workflow-link,
   the library as a film root, going online only on Search, and personal
   references as inspiration, not assets
