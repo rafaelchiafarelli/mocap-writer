@@ -32,7 +32,7 @@ code: `../trelby.process.md` and a `CLAUDE.md` in each folder.
 
 15. **safe-writing** — no writing lost: a recovery copy of the script every 5 minutes, offered back after a crash, and zips of the film's text files on Open film and on every Save, the last 200 kept (20 at first, raised by Rafael the same day) (done 2026-12-20; restoring from inside the writer only if Rafael misses it; history: git log -- initiatives/safe-writing)
 
-16. **installer** — the writer installed on Windows like any other program, apart from this clone: native, without WSL or Docker, with update, return to an earlier version and uninstall (planned 2026-12-20; native or Docker underneath is Rafael's decision, `installer/installer.md`)
+16. **installer** — the writer installed on Windows like any other program, apart from this clone: native, without WSL or Docker, with update, return to an earlier version and uninstall (started 2026-12-20: the native proof works, Rafael tries it and decides, `installer/installer.md`)
 
 ## Plan from 2026-12-20 (proposed, waits for Rafael)
 

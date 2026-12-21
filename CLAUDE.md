@@ -34,6 +34,8 @@ run. What the editor writes (the film root, exports, reports) is listed in
 - `trelby/` — the application package (`trelby/CLAUDE.md`).
 - `tests/` — pytest suite (`tests/CLAUDE.md`).
 - `docker/` — image, run and test scripts (`docker/CLAUDE.md`).
+- `windows/` — the writer on Windows' own Python, a proof
+  (`windows/CLAUDE.md`, `initiatives/installer/`).
 - `doc/` — the DocBook user manual (Help → Manual) and the architecture
   overview: `doc/architecture.md` (for AI agents: read it first, then the
   as-built docs) and `doc/architecture/` (the same as HTML pages for

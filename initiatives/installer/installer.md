@@ -1,6 +1,7 @@
 # installer — mocap-writer
 
-**Status:** Planned — not started (2026-12-20). Waits for decision 1 below.
+**Status:** Started (2026-12-20): `windows-app/1` ran and works; Rafael tries
+it and decides whether to go on.
 
 **Goal:** Rafael installs mocap-writer on Windows like any other program:
 one `mocap-writer-setup-<version>.exe`, an icon, an entry in Windows'
@@ -28,7 +29,8 @@ the source, GPL-2.0, and probably a paid signing certificate).
   shortcut keeps working until the initiative gate passes.
 
 **Open decisions for Rafael:**
-1. **Native program or Docker underneath** (before anything starts).
+1. **Native program or Docker underneath** — Rafael started A's proof
+   (2026-12-20); going on after it is still to be decided.
    - **A. Native (proposed):** Python and the libraries bundled in the
      program. No WSL or Docker to start or repair. Costs: the window is
      drawn by Windows instead of GTK, so look and behaviour change in
@@ -53,9 +55,8 @@ the source, GPL-2.0, and probably a paid signing certificate).
   folder, fonts, PDF viewer), not run since the fork.
 - Rafael uses the dark theme. In Docker, menus and dialogs get it from GTK
   (`GTK_THEME`, `docker/run.sh`), which Windows does not have. The page's
-  own dark colors are the writer's and carry over. wxPython 4.2.5 is built
-  on wxWidgets 3.2; whether the newer 4.4.0 gives dark menus on
-  Windows is a question for the proof.
+  own dark colors are the writer's and carry over. wxPython 4.2.5 leaves the
+  rest light on Windows; 4.4.0 draws it dark (seen in the proof).
 - PyInstaller (GPL-2.0 with an exception for the programs it bundles)
   makes the bundle. NSIS (zlib/libpng) makes the installer. Inno Setup was
   left out: since 6.5 its authors ask commercial users to buy a licence.
