@@ -32,6 +32,8 @@ code: `../trelby.process.md` and a `CLAUDE.md` in each folder.
 
 15. **safe-writing** — no writing lost: a recovery copy of the script every 5 minutes, offered back after a crash, and zips of the film's text files on Open film and on every Save, the last 200 kept (20 at first, raised by Rafael the same day) (done 2026-12-20; restoring from inside the writer only if Rafael misses it; history: git log -- initiatives/safe-writing)
 
+16. **installer** — the writer installed on Windows like any other program, apart from this clone: native, without WSL or Docker, with update, return to an earlier version and uninstall (planned 2026-12-20; native or Docker underneath is Rafael's decision, `installer/installer.md`)
+
 ## Plan from 2026-12-20 (proposed, waits for Rafael)
 
 On 2026-12-20 Rafael made the writer the project's main line: a healthy
@@ -48,10 +50,9 @@ else in Mocap Studio is parked. Review of the state that day:
 Proposed order (each line becomes an initiative only after Rafael agrees):
 
 1. **safe-writing** — done 2026-12-20 (initiative 15 above).
-2. **daily-use clone** (setup, no code) — the shortcut runs this clone's
+2. **installer** (initiative 16 above) — the shortcut runs this clone's
    checked-out branch, so a session working here changes the editor Rafael
-   writes with. Proposed: a separate clone kept on `dev` only for writing,
-   and the shortcut pointed at it.
+   writes with. Rafael chose an installer over a second clone (2026-12-20).
 3. **real-use pass** (film sessions, no code) — Rafael writes in the
    writer for a while; every snag goes into `bugs/` as a bug or into a
    task, and is fixed when it gets in the way.
