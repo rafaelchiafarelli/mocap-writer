@@ -47,13 +47,16 @@ pytest result.
   user with the repo at `/app:ro`, `~/.config/mocap-writer` at `/config`,
   X11 or WSLg display sockets, every Windows drive `/mnt/<letter>`, the
   host home `$HOME` and the work dir **at their own paths**
-  (`docker/run.sh:48-69`), so the file dialogs show the same paths as WSL
+  (`docker/run.sh:48-77`), so the file dialogs show the same paths as WSL
   and every folder under the home can be written (bugs/tooling/8); `MOCAP_WRITER_WORK_DIR` = the work
   dir makes the dialogs start there (`trelby/trelby.py:102-108`). When the
   config holds `Theme:1` (Dark) it adds `GTK_THEME=Adwaita:dark` so menus,
   toolbar and dialogs are dark (`docker/run.sh:34-39`); a host
   `MOCAP_WRITER_PDF_TRACE` (a WSL path) is passed through
-  (`docker/run.sh:41-46`) for the instrumented PDF import.
+  (`docker/run.sh:41-46`) for the instrumented PDF import. The host's
+  `/etc/localtime` (resolved) is mounted read-only, so times shown in the
+  window, e.g. `autosaved hh:mm`, are the host's, not UTC
+  (`docker/run.sh:59-64`).
 - `pdfimport.sh` — rebuilds the image quietly, then runs
   `python -m trelby.pdfimport "$@"` with the current directory mounted at
   its own path (also the working directory) and the repo at `/app:ro`
