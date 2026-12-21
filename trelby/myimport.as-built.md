@@ -21,7 +21,7 @@ like Open, through `fountain.load` (fountain-native/io/5).
   last line as `LB_LAST` (e.g. `trelby/myimport.py:62-71`), so line breaks
   inside an element survive as forced breaks.
 - Text goes through `util.cleanInput` / `util.toInputStr`, which only drop
-  form feeds and turn tabs into `|` (`trelby/util.py:233-245`); characters
+  form feeds and turn tabs into `|` (`trelby/util.py:239-251`); characters
   outside Latin-1 are kept.
 - Unknown element names become Action.
 

@@ -1,4 +1,7 @@
+import os
+
 import trelby
+import trelby.misc as misc
 import trelby.mypickle as mypickle
 import trelby.util as util
 
@@ -71,14 +74,21 @@ def loadLanguage(lang, frame=None):
         return None
 
     try:
+        # the program installed on Windows brings its own dictionaries; in
+        # Docker they are the image's
+        folder = misc.getFullPath("dictionaries")
+
+        if os.path.isdir(folder):
+            os.environ["ENCHANT_CONFIG_DIR"] = os.path.abspath(folder)
+
         import enchant
 
         hunspell[tag] = enchant.Dict(tag)
     except Exception as e:
         return _(
             "The {} dictionary is not installed ({}).\n\n"
-            "It comes with the mocap-writer Docker image (docker/run.sh); "
-            "elsewhere install pyenchant and the hunspell-pt-br package."
+            "It comes with the installed writer and with the mocap-writer "
+            "Docker image (docker/run.sh); elsewhere install pyenchant and the hunspell-pt-br package."
         ).format(lang, e)
 
     return None

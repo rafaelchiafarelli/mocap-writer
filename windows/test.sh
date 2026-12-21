@@ -6,6 +6,5 @@ set -euo pipefail
 
 cd "$win_src"
 export PYTHONPATH="$win_path" PYTHONDONTWRITEBYTECODE=1
-export ENCHANT_CONFIG_DIR="$(wslpath -w "$enchant")"
-export WSLENV="PYTHONPATH:PYTHONDONTWRITEBYTECODE:ENCHANT_CONFIG_DIR"
+export WSLENV="PYTHONPATH:PYTHONDONTWRITEBYTECODE"
 exec "$win_python" -m pytest -p no:cacheprovider "$@"

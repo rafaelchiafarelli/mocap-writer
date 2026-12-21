@@ -1,7 +1,7 @@
 # tests — pytest suite for the screenplay model, import and reports
 
 **Role:** Unit tests that run without a display: they build `Screenplay`
-objects directly and never create the wx GUI. 488 tests.
+objects directly and never create the wx GUI. 493 tests.
 **Entry points:** `docker/test.sh [pytest args]` (the Mocap Studio way: runs
 `python -m pytest` in the `mocap-writer` image, `docker/test.sh:10-12`).
 **Inputs → Outputs:** `tests/fixtures/*` → pass/fail.
@@ -314,6 +314,11 @@ objects directly and never create the wx GUI. 488 tests.
   then exit checked through the real window (2026-12-20).
 - `test_saveall.py` — `MyFrame.saveAll` on fake tabs: every modified tab
   is saved, and one left unsaved (Save As cancelled) calls the exit off.
+- `test_winui.py` — installer/windows-app/2, on fakes so it runs in Docker
+  too: sizes scaled, the screen font for a 150 % screen, a PDF opened by
+  Windows' program or the one set, the log with no console, the
+  dictionaries beside the program. The rest checked through the real
+  window on Windows (2026-12-20).
 - `test_wxnames.py` — every `wx.<name>` used in `trelby/` exists in the
   installed wxPython (names removed in wxPython 4 fail only when their
   dialog opens, bugs/editor/17); submodules and prefixes are exceptions,
@@ -331,7 +336,7 @@ objects directly and never create the wx GUI. 488 tests.
 ## Key facts / gotchas
 - Every test runs with the real `wx` and no display: nothing replaces
   `sys.modules["wx"]` and nothing sets `TRELBY_TESTING`
-  (`trelby/config.py:14`); a test that would open a dialog patches that
+  (`trelby/config.py:15`); a test that would open a dialog patches that
   dialog. Several test files still load the translations themselves, which
   `tests/u.py` already does.
 - PDFs are generated, not committed: Rafael's real PDFs hold film text and
@@ -353,4 +358,4 @@ objects directly and never create the wx GUI. 488 tests.
   `trelby/pdfimport.py`, `trelby/fountain.py`, `trelby/pdf.py`,
   the report modules, `trelby/locations.py`, `trelby/pagelist.py`,
   `trelby/util.py`.
-- Run by: `docker/test.sh`.
+- Run by: `docker/test.sh`; on Windows' Python, `windows/test.sh`.

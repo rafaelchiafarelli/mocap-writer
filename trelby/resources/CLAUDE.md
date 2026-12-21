@@ -1,11 +1,11 @@
 # resources — images and texts loaded at run time
 
 **Role:** Icons, toolbar images, the splash logo and quotes. Files are addressed as `trelby/resources/<file>` relative to
-`misc.progPath` (the repository root, `trelby/misc.py:54`).
+`misc.progPath` (the repository root, `trelby/misc.py:55`).
 **Entry points:** none; read by `MyFrame.addTB` (toolbar SVGs,
 `trelby/trelbyframe.py:263-305`), `MyFrame.mySetIcons` (window icons,
 `trelby/trelbyframe.py:523-531`), `SplashWindow` (`trelby/splash.py:39`,
-`trelby/splash.py:124`), `MyFSButton` (`trelby/misc.py:131`).
+`trelby/splash.py:124`), `MyFSButton` (`trelby/misc.py:152`).
 **Inputs → Outputs:** static files → bitmaps and text in the GUI.
 
 ## Files
