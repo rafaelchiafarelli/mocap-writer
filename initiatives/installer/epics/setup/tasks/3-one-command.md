@@ -1,5 +1,6 @@
 ## 3. One command per version
 
+- **Status:** Done (2026-12-20) — `windows/make-setup.sh`
 - **Type:** build script
 - **Depends on:** 1; `installer.md` decision 2
 - **Contract:**
