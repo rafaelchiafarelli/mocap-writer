@@ -8,6 +8,8 @@ program is the `trelby/` package; what it does stage by stage is in
 - `docker/run.sh [work-dir]` — the Mocap Studio way to run the editor
   (on Windows, through the shortcut `docker/windows-shortcut.sh` makes);
   `docker/test.sh [pytest args]` runs the test suite (see `docker/CLAUDE.md`).
+- `windows/make-setup.sh` — the installer of the native Windows program
+  (`windows/CLAUDE.md`).
 - `trelby.py` — imports `trelby.trelby` and calls `main()`
   (`trelby.py:4-6`); command-line flags in `trelby.process.md`, "Inputs".
 **Inputs → Outputs:** source tree → the running editor (Docker) or a test

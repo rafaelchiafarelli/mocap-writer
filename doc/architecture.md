@@ -487,7 +487,8 @@ Parts:
   folder by PyInstaller and checked in its real window. What differs there
   (screen scale, dark dialogs, settings folder) is in `trelby/winui.py`.
   Files: `windows/build.sh`, `windows/writer.spec`, `windows/check.py`,
-  `windows/test.sh`. Hands the program folder to the installer.
+  `windows/test.sh`. `windows/make-setup.sh` turns a commit of `dev` into an
+  installer (NSIS, per user). Hands Rafael one `.exe` per version.
 - **Test suite** — pytest over `tests/`, without a display:
   `TRELBY_TESTING` makes the modules import a mock instead of wx. It drives
   the model, Fountain, the film and its records directly. Files: `tests/`,

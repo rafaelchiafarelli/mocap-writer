@@ -5,6 +5,7 @@
 what is made here; making it does.
 **Entry points:** from WSL:
 - `windows/test.sh [pytest args]` — the test suite with the Windows Python.
+- `windows/make-setup.sh [folder]` — a version: all of the below, in order.
 - `windows/build.sh <version>` — the program folder; prints its path.
 - `windows/bring-settings.sh` — once: the Docker writer's settings for the
   installed one.
@@ -42,6 +43,9 @@ what is made here; making it does.
   left out and the zoom adjusted so the text keeps its size. Refuses when
   either writer is open, when there are settings already, or when recovery
   copies wait in the Docker writer. `../tests/test_bring_settings.py`.
+- `make-setup.sh` — only a commit of `dev`: both suites, `build.sh`,
+  `installer.sh`, into `<folder>/<date>/` with its sha256 and commit; never
+  over a version already there.
 - `licenses.py` — the licence texts of every library in the bundle.
 
 ## Key facts / gotchas
