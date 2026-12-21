@@ -90,7 +90,7 @@ def test_same_script_twice_gives_the_same_file_and_nothing_is_logged(tmp_path):
     c = sceneindex.write(b.film, b, u.loadString(SCRIPT))
 
     assert a == c
-    assert (tmp_path / "bible" / "scene-index.json").read_text() == a
+    assert (tmp_path / "bible" / "scene-index.json").read_text(encoding="utf-8") == a
     assert mc.from_json(mc.SceneIndex, a).scenes[2].scene == "3"
     assert len(b.film.changes()) == n
 
