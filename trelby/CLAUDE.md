@@ -437,19 +437,23 @@ Model and file format
 - `backups.py` — copies of a film (safe-writing/backups/1), no wx:
   `snapshot(film, reason, now)` → `<film root>/backups/
   <yyyymmddThhmmss>-<reason>.zip` with every file of the film root by its
-  relative path (`trelby/backups.py:111`), written to a temp name and
+  relative path (`trelby/backups.py:116`), written to a temp name and
   renamed; two in one second take the next second. Left out (`wanted`,
-  `filesOf`, `trelby/backups.py:58-105`): the `backups/` folder itself,
+  `filesOf`, `trelby/backups.py:63-110`): the `backups/` folder itself,
   `.git`, links, `.tmp-*`, files of `MAX_BYTES` (5 MB) or more, and
   `SKIP_EXTENSIONS` (pictures, `.blend`, video, audio, 3D, archives,
   office files, `.pdf`). `folderOf` makes the folder and refuses with
   `OwnerError` a program that doesn't own `film.json`
-  (`trelby/backups.py:49`); `copies(film)` newest first, only names it
-  writes; `prune(film, keep)` (`trelby/backups.py:161`). The copy is what
+  (`trelby/backups.py:54`); `copies(film)` newest first, only names it
+  writes; `prune(film, keep)` (`trelby/backups.py:166`). The copy is what
   is on disk: unsaved script text is `autosave.py`'s.
+  `take(film, reason, keep)` is what the editor calls (backups/2,
+  `trelby/backups.py:201`): under a lock, nothing when `keep` is 0 or the
+  newest copy holds the same files (`isCopied`, names and CRC,
+  `trelby/backups.py:177`), else `snapshot` and `prune`.
 - `sample.fountain` — sample script (upstream's, converted 2026-10-25),
   loaded by a test-mode hotkey
-  (`trelby/trelbyctrl.py:1931`).
+  (`trelby/trelbyctrl.py:1940`).
 
 Configuration
 - `config.py` — `Config` (per script: element widths/indents/spacing and
@@ -472,20 +476,20 @@ Application and editor (wx)
 - `trelbyframe.py` — `MyFrame`: menus, toolbar, tabs, status area;
   `On<Command>` handlers for every menu item, mostly forwarding to the
   current `MyCtrl`; open/import into a tab; exit, whose Save saves every modified tab and
-  stops if one stays unsaved (`saveAll`, `trelby/trelbyframe.py:1749`).
+  stops if one stays unsaved (`saveAll`, `trelby/trelbyframe.py:1807`).
   File → Import (`OnImportScript`: with a film open, into this film, into
   a new folder or just open it) and Import into film… (`OnImportIntoFilm`,
   `importIntoNewFilm`: import, New film, the imported title page into its front matter (`frontmatter.syncTitle`), the script saved, the original
-  copied into `source/`, `trelby/trelbyframe.py:1351`, then the bible
+  copied into `source/`, `trelby/trelbyframe.py:1409`, then the bible
   review with new items ticked and the import report, `reviewImport`,
-  `trelby/trelbyframe.py:1398`;
+  `trelby/trelbyframe.py:1456`;
   into this film: the review over the film's bible, new items without
   scenes);
   File → New film… / Open film… (`OnNewFilm`, `OnOpenFilm`,
-  `trelby/trelbyframe.py:890-927`); every open film in `openFilms`, and
+  `trelby/trelbyframe.py:942-979`); every open film in `openFilms`, and
   the current tab's film `film` (`showFilm` on a tab switch and on the
   current tab's file change, `filmOf`, `scriptFileChanged`,
-  `trelby/trelbyframe.py:860-887`, bugs/editor/20), with
+  `trelby/trelbyframe.py:912-939`, bugs/editor/20), with
   `filmListeners` (file-format/layout/4, `trelby.process.md` Stage 5), its
   `bible`, and the bible panel in `splitter` with View → Bible
   (`showBible`, film-bible/tree/1, `trelby.process.md` Stage 1); its
@@ -493,28 +497,34 @@ Application and editor (wx)
   Annotations here…, Unattached annotations…, Sync to spec… (F5, also a
   toolbar button: the film's script only; an unsaved script is saved
   first, after asking; then `sync.run` and the `SyncDlg`, `OnSyncToSpec`,
-  `trelby/trelbyframe.py:1017`), Review proposals… (`ReviewDlg` over the
+  `trelby/trelbyframe.py:1075`), Review proposals… (`ReviewDlg` over the
   film's bible and its latest change set, `OnReview`,
-  `trelby/trelbyframe.py:1058`) (`OnAnnotate`,
-  `trelby/trelbyframe.py:1072`, `OnAnnotationsHere`,
-  `OnAnnotationsUnattached`, `trelby/trelbyframe.py:1185-1213`); on Open
+  `trelby/trelbyframe.py:1116`) (`OnAnnotate`,
+  `trelby/trelbyframe.py:1130`, `OnAnnotationsHere`,
+  `OnAnnotationsUnattached`, `trelby/trelbyframe.py:1243-1271`); on Open
   film the annotations whose text is gone join the film's problems
-  (`listUnattached`, `trelby/trelbyframe.py:983`).
+  (`listUnattached`, `trelby/trelbyframe.py:1041`).
   View → Dark theme is a check item kept in step with the theme
-  (`updateThemeMenu`, `trelby/trelbyframe.py:1544-1548`, called from
+  (`updateThemeMenu`, `trelby/trelbyframe.py:1602-1606`, called from
   `MyCtrl.applyGlobalCfg`).
   Autosave (safe-writing/autosave/1): `autosaveTimer`, a `wx.Timer` of
-  `AutosaveMinutes` (not started at 0, `trelby/trelbyframe.py:505`), runs
-  `autosaveAll` (`trelby/trelbyframe.py:571`): a recovery copy
+  `AutosaveMinutes` (not started at 0, `trelby/trelbyframe.py:511`), runs
+  `autosaveAll` (`trelby/trelbyframe.py:623`): a recovery copy
   (`autosave.write`) of every modified tab, the copy of every unmodified
   one cleared; the result, `autosaved hh:mm` or `autosave failed: …`, is
   `autosaveNote`, shown in the title bar after the script's name by
-  `setTitle` (`trelby/trelbyframe.py:552`), never a dialog. A clean exit
-  clears every tab's copy (`trelby/trelbyframe.py:1782`).
-  `offerUntitledRecovery(ask)` (`trelby/trelbyframe.py:677`), called at
+  `setTitle` (`trelby/trelbyframe.py:558`), never a dialog. A clean exit
+  clears every tab's copy (`trelby/trelbyframe.py:1840`).
+  `offerUntitledRecovery(ask)` (`trelby/trelbyframe.py:729`), called at
   start: the untitled copies a crashed run left, after one question, each
   in a new tab that takes its key, or deleted
   (safe-writing/autosave/2).
+  Film copies (safe-writing/backups/2): `backupFilm(f, reason, wait)`
+  (`trelby/trelbyframe.py:579`), on Open film before anything else touches
+  the film (`wait`, `trelby/trelbyframe.py:995`) and after a save of the
+  film's script, in a thread that an exit waits for; `backupDone` puts
+  `backup hh:mm` or `backup failed: …` in the title bar
+  (`trelby/trelbyframe.py:603`).
 - `trelbypanel.py` — `MyPanel`: one tab = `MyCtrl` with a horizontal
   scroll bar under it, shown only while the page is wider than the editor
   (bugs/editor/12, `trelby/trelbypanel.py:27`), + vertical scroll bar
@@ -563,8 +573,8 @@ Application and editor (wx)
   hint when there is no act break. Own pixel fonts, so the zoom never
   changes it, and it does not scroll. `update(sp)` repaints only when the
   acts or the cursor's act changed (`trelby/actpanel.py:40`), called from
-  `MyCtrl.updateCommon` (`trelby/trelbyctrl.py:732`); repainted on a theme
-  change (`trelby/trelbyctrl.py:781`); `draw(dc, w, h)` does the drawing
+  `MyCtrl.updateCommon` (`trelby/trelbyctrl.py:741`); repainted on a theme
+  change (`trelby/trelbyctrl.py:790`); `draw(dc, w, h)` does the drawing
   (`trelby/actpanel.py:60`); a click gives the focus back to the script
   (`trelby/actpanel.py:50`).
 - `trelbyctrl.py` — `MyCtrl`: the editor widget for one script; key
@@ -753,12 +763,12 @@ Data and folders
   (`manual.py`); nothing builds `trelby/manual.html` any more, and
   `dict_en.dat` / `names.txt` are read uncompressed
   (`loadMaybeCompressedFile`, `trelby/util.py:1042-1051`).
-- The toolbar (vertical, `trelby/trelbyframe.py:251`) has no GTK
+- The toolbar (vertical, `trelby/trelbyframe.py:257`) has no GTK
   tooltips: GTK placed them by screen position, partly off-screen on
   WSLg, where the window's X position lies on no monitor (seen
   2026-10-31). Its tips are kept in `toolTips` and shown by `OnToolEnter`
   in `toolTipPanel`, a panel inside the window right of the tool, level
-  with the mouse (`trelby/trelbyframe.py:347`, `trelby/trelbyframe.py:753`;
+  with the mouse (`trelby/trelbyframe.py:353`, `trelby/trelbyframe.py:805`;
   bugs/editor/3, confirmed by Rafael 2026-10-31).
 - Most source files are UTF-8 even where the header says `iso-8859-1`
   (e.g. `trelby/trelbyctrl.py:1`).

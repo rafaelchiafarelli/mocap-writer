@@ -4,6 +4,7 @@ import copy
 import os
 import os.path
 import signal
+import threading
 import time
 from functools import partial
 
@@ -16,6 +17,7 @@ import trelby.commandsdlg as commandsdlg
 import trelby.annotationdlg as annotationdlg
 import trelby.annotations as annotations
 import trelby.autosave as autosave
+import trelby.backups as backups
 import trelby.biblepanel as biblepanel
 import trelby.biblereviewdlg as biblereviewdlg
 import trelby.config as config
@@ -77,6 +79,10 @@ class MyFrame(wx.Frame):
         # the last autosave's result for the title bar, e.g. "autosaved
         # 14:35" (safe-writing/autosave/1)
         self.autosaveNote = ""
+
+        # the same for the last film copy, "backup 14:35"
+        # (safe-writing/backups/2)
+        self.backupNote = ""
 
         self.SetSizeHints(gd.cvars.getMin("width"), gd.cvars.getMin("height"))
 
@@ -557,9 +563,55 @@ class MyFrame(wx.Frame):
         else:
             title = "Trelby - %s" % text
 
-        note = getattr(self, "autosaveNote", "")
+        note = ", ".join(
+            n
+            for n in (getattr(self, "autosaveNote", ""), getattr(self, "backupNote", ""))
+            if n
+        )
 
         self.SetTitle("%s  (%s)" % (title, note) if note else title)
+
+    # a copy of film f in its backups/ folder, reason "open" or "save"
+    # (safe-writing/backups/2). wait: done before returning (on open, before
+    # anything can change the film); else in a thread, so a save never waits
+    # for the film's disk. the thread is not a daemon: an exit right after a
+    # save lets it finish. the result goes to the title bar.
+    def backupFilm(self, f, reason, wait=False):
+        keep = self.gd.cfgGl.backupsKept
+
+        def work():
+            try:
+                res = (backups.take(f, reason, keep), None)
+            except Exception as e:
+                res = (None, str(e))
+
+            if wait:
+                self.backupDone(*res)
+            else:
+                try:
+                    wx.CallAfter(self.backupDone, *res)
+                except Exception:
+                    # the window is gone: nowhere to show it
+                    pass
+
+        if wait:
+            work()
+        else:
+            threading.Thread(target=work, name="film backup").start()
+
+    # path is None when no copy was needed
+    def backupDone(self, path, error):
+        if not self:
+            return
+
+        if error:
+            self.backupNote = _("backup failed: %s") % error
+        elif path:
+            self.backupNote = _("backup %s") % time.strftime("%H:%M")
+        else:
+            return
+
+        self.setTitle(getattr(self, "titleText", ""))
 
     def OnAutosaveTimer(self, event=None):
         self.autosaveAll()
@@ -939,6 +991,9 @@ class MyFrame(wx.Frame):
 
             return
 
+        # the film as it was, before anything below changes it
+        self.backupFilm(f, "open", wait=True)
+
         script = f.partPath("script")
 
         if script.exists() and self.showScript(str(script)):
@@ -975,7 +1030,10 @@ class MyFrame(wx.Frame):
             except Exception as e:
                 f.problem(_("Front matter"), frontmatter.PATH, str(e))
 
-            ctrl.sp.markChanged(False)
+            # applying the settings is no change to save, but recovered text
+            # is: unmarked, it would be lost at exit without a question
+            # (safe-writing/autosave/2)
+            ctrl.sp.markChanged(ctrl.recovered)
             ctrl.updateScreen()
 
     # the annotations whose text the opened script no longer has (edited in

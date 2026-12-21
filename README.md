@@ -13,8 +13,8 @@ allows commercial use. Proprietary tools such as Celtx were rejected because
 they keep the script in a closed format on their servers. This fork stays
 under GPL-2.0.
 
-**Status (2026-12-20):** the main line of Mocap Studio. 11 initiatives
-done, no open bugs; next steps (autosave and backups first) are proposed in
+**Status (2026-12-20):** the main line of Mocap Studio. 12 initiatives
+done, no open bugs; autosave and film backups since 2026-12-20; next steps are in
 [`initiatives/README.md`](initiatives/README.md), "Plan from 2026-12-20".
 
 ## What mocap-writer adds
@@ -31,6 +31,8 @@ done, no open bugs; next steps (autosave and backups first) are proposed in
 - Front matter: title page, overview, pitch and argument pages.
 - Import into film: the original kept, the bible reviewed, a report.
 - Brazilian Portuguese spell checking (Hunspell pt-BR).
+- No writing lost: a recovery copy every 5 minutes, offered back after a
+  crash; a zip of the film's text on Open film and on every Save.
 - Editor: zoom, dark theme, Tab order, horizontal scrolling.
 - Runs and is tested in Docker, from a hashed lockfile.
 
@@ -60,6 +62,7 @@ written with the `mocap_contracts` package.
   history/<yyyy-mm>.jsonl        change log: every record edit, before and after
   ids/w.json                     the writer's id counters
   source/<file>                  the original of an imported script
+  backups/<time>-<reason>.zip    copies of the film's text files, the last 20
 ```
 
 | File | Written when | Read by |

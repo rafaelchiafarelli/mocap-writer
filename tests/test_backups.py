@@ -8,6 +8,7 @@ import pytest
 import trelby.backups as backups
 import trelby.config as config
 import trelby.film as film
+import trelby.trelbyframe as trelbyframe
 
 # safe-writing/backups/1: one zip of the whole film root, text only, in the
 # film's backups folder, the newest kept.
@@ -130,3 +131,70 @@ def test_no_copies_before_the_first(tmp_path):
 
 def test_default_kept():
     assert config.ConfigGlobal().backupsKept == 20
+
+
+# --- safe-writing/backups/2: when a copy is taken ---
+
+
+def test_take_skips_when_nothing_changed(tmp_path):
+    f = _film(tmp_path)
+
+    assert backups.take(f, "open", 20, now=_at(0)) is not None
+    assert backups.take(f, "save", 20, now=_at(1)) is None
+
+    # a picture is not in a copy: still nothing to copy
+    (f.root / "bible" / "sets" / "sala" / "photo2.png").write_bytes(b"x")
+    assert backups.take(f, "save", 20, now=_at(2)) is None
+
+    (f.root / "script.fountain").write_text("INT. SALA #1#\n\nAna sai.\n")
+    z = backups.take(f, "save", 20, now=_at(3))
+    assert backups.copies(f)[0] == z and len(backups.copies(f)) == 2
+
+
+def test_take_keeps_the_limit(tmp_path):
+    f = _film(tmp_path)
+
+    for i in range(6):
+        (f.root / "script.fountain").write_text("INT. SALA #1#\n\n%d\n" % i)
+        backups.take(f, "save", 3, now=_at(i))
+
+    assert len(backups.copies(f)) == 3
+
+
+def test_take_off(tmp_path):
+    f = _film(tmp_path)
+
+    assert backups.take(f, "open", 0) is None
+    assert not (f.root / "backups").exists()
+
+
+class FakeFrame:
+    titleText = "script.fountain"
+    backupDone = trelbyframe.MyFrame.backupDone
+
+    class gd:
+        class cfgGl:
+            backupsKept = 20
+
+    def __init__(self):
+        self.backupNote = ""
+        self.titles = []
+
+    def setTitle(self, text):
+        self.titles.append(self.backupNote)
+
+
+def test_backup_film_notes(tmp_path):
+    f = _film(tmp_path)
+    frame = FakeFrame()
+
+    trelbyframe.MyFrame.backupFilm(frame, f, "open", wait=True)
+    assert frame.backupNote.startswith("backup ")
+    assert len(backups.copies(f)) == 1
+
+    # a folder that cannot be made: said in the title, never raised
+    g = _film(tmp_path / "other")
+    (g.root / "backups").write_text("a file where the folder should be")
+    trelbyframe.MyFrame.backupFilm(frame, g, "open", wait=True)
+    assert frame.backupNote.startswith("backup failed: ")
+    assert len(frame.titles) == 2

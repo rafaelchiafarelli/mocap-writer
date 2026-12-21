@@ -63,8 +63,8 @@ build step); open `architecture/index.html` in a browser.
   Built at commit 959bc3c, updated after the 2026-10-31 bug fixes.
 - `cheatsheet.html` is user documentation like the manual, but it names
   keys and menus: a change to a shortcut, a menu or the Enter/Tab table
-  updates it in the same commit. Its autosave paragraph changes with
-  safe-writing (the backups will be added there).
+  updates it in the same commit. It also
+  explains recovery and how to restore a film copy by hand.
 - The pages load Google Fonts; offline they fall back to the system fonts.
 
 ## Touchpoints
