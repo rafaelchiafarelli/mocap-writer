@@ -31,8 +31,6 @@ numbered `S1`, `S2` per scene; "needs review" not stored
 
 ## Ready to implement
 
-- **safe-writing** (planned 2026-12-20): the `autosave` epic needs no
-  decision; `backups` is decided too (Rafael, 2026-12-20).
 - **workflow-link** (planned 2026-10-31), after `mocap-contracts`
   `v0.8.0` (`workflow-records`).
 - **visual-references** (planned 2026-12-15): the `thumbnails` epic needs
