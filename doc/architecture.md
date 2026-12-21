@@ -236,7 +236,7 @@ Parts:
   goes to the config folder, never the real Save; the title bar says
   `autosaved hh:mm`; a copy left by a crash is offered back when its
   script is opened. Opening a film and saving its script also zip the
-  film's text files into its `backups/` folder, the newest 20 kept. Files: `trelby/trelbyframe.py`, `trelby/misc.py`,
+  film's text files into its `backups/` folder, the newest 200 kept. Files: `trelby/trelbyframe.py`, `trelby/misc.py`,
   `trelby/autosave.py`, `trelby/backups.py`. Hands menu commands to `self.panel.ctrl`, the
   current tab's editor.
 - **One tab (MyPanel)** — `MyCtrl` with its vertical scroll bar, a

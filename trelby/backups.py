@@ -1,6 +1,6 @@
 # Backup copies of a film (safe-writing/backups/1), no wx: one zip of the
 # whole film root, text only, in the film's backups/ folder, the newest
-# BackupsKept (20) kept. The folder is not a part in film.json: the parts'
+# BackupsKept (200) kept. The folder is not a part in film.json: the parts'
 # names are fixed by mocap-contracts (film.harpia), and a folder outside
 # the parts is allowed, as a film's analysis/ is. A copy is what is on disk: the script as last
 # saved (the unsaved text is autosave's), the bible, annotations, settings,

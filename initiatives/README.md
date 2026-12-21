@@ -30,7 +30,7 @@ code: `../trelby.process.md` and a `CLAUDE.md` in each folder.
 
 14. **visual-references** — the film's images while writing: pictures in the bible form and for the cursor's scene, the preview of a `.blend`, a library of reusable items and a Poly Haven search (planned 2026-12-15; needs film-bible, done; its place before or after workflow-link is Rafael's decision)
 
-15. **safe-writing** — no writing lost: a recovery copy of the script every 5 minutes, offered back after a crash, and zips of the film's text files on Open film and on every Save, the last 20 kept (done 2026-12-20; restoring from inside the writer only if Rafael misses it; history: git log -- initiatives/safe-writing)
+15. **safe-writing** — no writing lost: a recovery copy of the script every 5 minutes, offered back after a crash, and zips of the film's text files on Open film and on every Save, the last 200 kept (20 at first, raised by Rafael the same day) (done 2026-12-20; restoring from inside the writer only if Rafael misses it; history: git log -- initiatives/safe-writing)
 
 ## Plan from 2026-12-20 (proposed, waits for Rafael)
 

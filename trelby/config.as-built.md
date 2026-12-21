@@ -81,7 +81,7 @@ one-character file codes. All saved settings go through `mypickle.Vars`
   3 s, draft line height `fontYdelta` 18 px, screen zoom 100 % (`zoom`,
   50–300, `trelby/config.py:1214`), autosave every 5 minutes
   (`autosaveMinutes`, saved as `AutosaveMinutes`, 0–60, 0 = off,
-  `trelby/config.py:1218`; safe-writing/autosave/1), 20 film copies kept
+  `trelby/config.py:1218`; safe-writing/autosave/1), 200 film copies kept
   (`backupsKept`, saved as `BackupsKept`, 0–500, 0 = no backups,
   `trelby/config.py:1222`; safe-writing/backups), mouse wheel 4 lines,
   re-paginate every 1 s, spell checker language `spellLanguage` `en`
