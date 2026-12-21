@@ -49,7 +49,7 @@ pytest result.
   host home `$HOME` and the work dir **at their own paths**
   (`docker/run.sh:48-77`), so the file dialogs show the same paths as WSL
   and every folder under the home can be written (bugs/tooling/8); `MOCAP_WRITER_WORK_DIR` = the work
-  dir makes the dialogs start there (`trelby/trelby.py:102-108`). When the
+  dir makes the dialogs start there (`trelby/trelby.py:97-103`). When the
   config holds `Theme:1` (Dark) it adds `GTK_THEME=Adwaita:dark` so menus,
   toolbar and dialogs are dark (`docker/run.sh:34-39`); a host
   `MOCAP_WRITER_PDF_TRACE` (a WSL path) is passed through
@@ -76,7 +76,7 @@ pytest result.
 - Every script rebuilds the image on start; Docker's cache makes that
   instant unless `docker/` changed (`docker/run.sh:22-24`).
 - The container has no desktop to hand files to: PDFs open in `evince`
-  through WSLg / X11 (`util.getPDFViewer`, `trelby/util.py:1217-1222`), and
+  through WSLg / X11 (`util.getPDFViewer`, `trelby/util.py:1190-1194`), and
   the manual is shown inside the editor (`trelby/manual.py`). The 2026-10-27
   image is about 1.5 GB.
 - The repository is mounted read-only, so the program cannot write next to

@@ -1,0 +1,15 @@
+# The Windows writer (installer/windows-app). The same direct dependencies as
+# docker/requirements.in, at the versions of docker/requirements.lock, except:
+# - wxPython 4.4.0 (wxWidgets 3.4) instead of 4.2.5: the first one that draws
+#   menus, dialogs and controls dark on Windows
+# - numpy (BSD-3), which wxPython 4.4.0 requires
+wxPython==4.4.0
+lxml
+reportlab
+pytest
+pdfplumber
+protobuf>=4.21.12,<5
+pyenchant==3.3.0
+# makes the program folder (build.sh): GPL-2.0 with an exception that leaves
+# the bundled program under its own licence
+pyinstaller

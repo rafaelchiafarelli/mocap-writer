@@ -1,10 +1,11 @@
 ## 1. The installer
 
+- **Status:** Done (2026-12-20) — `windows/installer.nsi`; the tests below passed on Rafael's PC with neutral settings and a copy of a film
 - **Type:** build script
 - **Depends on:** windows-app/3
 - **Contract:**
   - In: the bundled folder and its version
-  - Requires: NSIS, pinned in `docker/` (it builds Windows installers from
+  - Requires: NSIS, pinned in `windows/Dockerfile` (it builds Windows installers from
     Linux); installs for the current user only, with no administrator prompt
   - Delivers: `windows/installer.nsi` →
     `mocap-writer-setup-<version>.exe`: the program in

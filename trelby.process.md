@@ -11,7 +11,7 @@ order a session runs. Per-module detail is in each folder's `CLAUDE.md` (and
 `doc/manual.xml`. Trelby's own `.trelby` format was removed (2026-10-25,
 fountain-native/io/3 and io/4).
 
-Baseline: Trelby 2.4.16.2 (`trelby/misc.py:20`) as forked into
+Baseline: Trelby 2.4.16.2 (`trelby/misc.py:21`) as forked into
 `mocap-writer`.
 
 ---
@@ -24,8 +24,9 @@ Baseline: Trelby 2.4.16.2 (`trelby/misc.py:20`) as forked into
 - **global config** — `<confPath>/default.conf` (`trelby/globaldata.py:33`),
   `key:value` lines read into `config.ConfigGlobal`. `confPath` is
   `$XDG_CONFIG_HOME/trelby`, else `~/.trelby` if it exists, else
-  `~/.config/trelby` (`trelby/misc.py:56-63`); `%USERPROFILE%\Trelby\conf` on
-  Windows (`trelby/misc.py:70`).
+  `~/.config/trelby` (`trelby/misc.py:57-64`); `%APPDATA%\mocap-writer` on
+  Windows (`trelby/misc.py:71`), with `log.txt` beside it for what a
+  program without a console prints (`trelby/winui.py:41`).
 - **window state** — `<confPath>/state` (`trelby/globaldata.py:34`): window
   position and size, view mode, recently used files.
 - **global spell-checker dictionary** — `<confPath>/spell_checker_dictionary`
@@ -38,48 +39,48 @@ Baseline: Trelby 2.4.16.2 (`trelby/misc.py:20`) as forked into
 
 ## Stage 0 — startup
 
-- `trelby.py:6` calls `trelby.trelby.main()` (`trelby/trelby.py:151`).
+- `trelby.py:6` calls `trelby.trelby.main()` (`trelby/trelby.py:146`).
 - Importing `trelby/trelby.py` already loads the translation catalog
-  (`trelby/trelby.py:34` → `translations.trelby_translations_load()`,
+  (`trelby/trelby.py:35` → `translations.trelby_translations_load()`,
   `trelby/translations.py:10`). It picks the language from `$LANG`, falls back
   to the base language and then to `en`, and calls `gettext.install()`, which
   puts `_` into builtins. Every other module uses that builtin `_` without
   importing it.
-- `main()` runs `opts.init()` (`trelby/trelby.py:152`), builds `MyApp` and
-  enters the wx main loop (`trelby/trelby.py:154-156`).
-- `MyApp.OnInit` (`trelby/trelby.py:39`), in order:
-  1. refuses wxPython other than 4.x (`trelby/trelby.py:41`);
-  2. `misc.init()` (`trelby/trelby.py:53`) sets the platform flags,
-     `progPath` (the repository root, `trelby/misc.py:54`) and `confPath`,
-     and creates `confPath`; `util.init()` (`trelby/trelby.py:54`) builds the
+- `main()` runs `opts.init()` (`trelby/trelby.py:147`), builds `MyApp` and
+  enters the wx main loop (`trelby/trelby.py:152-154`).
+- `MyApp.OnInit` (`trelby/trelby.py:40`), in order:
+  1. refuses wxPython other than 4.x (`trelby/trelby.py:42`);
+  2. `misc.init()` (`trelby/trelby.py:54`) sets the platform flags,
+     `progPath` (the repository root, `trelby/misc.py:55`) and `confPath`,
+     and creates `confPath`; `util.init()` (`trelby/trelby.py:55`) builds the
      character tables and the in-memory DC used to measure text;
-  3. `GlobalData()` (`trelby/trelby.py:56`, `trelby/globaldata.py:17`) holds
+  3. `GlobalData()` (`trelby/trelby.py:57`, `trelby/globaldata.py:17`) holds
      the paths, the MRU list and the three view-mode objects;
-  4. `os.chdir(misc.progPath)` (`trelby/trelby.py:80`);
+  4. `os.chdir(misc.progPath)` (`trelby/trelby.py:72`);
   5. **config load**: `ConfigGlobal()` + `setDefaults()`
-     (`trelby/trelby.py:82-84`; `setDefaults` checks that the command list is
+     (`trelby/trelby.py:74-76`; `setDefaults` checks that the command list is
      alphabetical, picks the platform screen fonts and looks for a PDF
-     viewer, `trelby/config.py:1558`). If `default.conf` exists it is loaded
-     (`trelby/trelby.py:90`), otherwise the defaults are written out
-     (`trelby/trelby.py:94`). `ConfigGui(cfgGl)` turns colors and font names
-     into wx pens, brushes and fonts (`trelby/trelby.py:97`,
-     `trelby/config.py:1618`). The file dialogs start in the config's
+     viewer, `trelby/config.py:1563`). If `default.conf` exists it is loaded
+     (`trelby/trelby.py:82`), otherwise the defaults are written out
+     (`trelby/trelby.py:86`). `ConfigGui(cfgGl)` turns colors and font names
+     into wx pens, brushes and fonts (`trelby/trelby.py:92`,
+     `trelby/config.py:1631`). The file dialogs start in the config's
      `scriptDir`, or in `$MOCAP_WRITER_WORK_DIR` when that is a directory
-     (set by `docker/run.sh`, `trelby/trelby.py:102-108`);
-  6. window state and view mode (`trelby/trelby.py:114-116`) and the global
-     spell-checker dictionary (`trelby/trelby.py:122`);
+     (set by `docker/run.sh`, `trelby/trelby.py:97-103`);
+  6. window state and view mode (`trelby/trelby.py:109-111`) and the global
+     spell-checker dictionary (`trelby/trelby.py:117`);
   7. `MyFrame` is created and `init()` adds the first, empty tab
-     (`trelby/trelby.py:124-126`); each command-line script is opened with
-     `openScript` (`trelby/trelby.py:129`), which offers a crashed run's
+     (`trelby/trelby.py:119-121`); each command-line script is opened with
+     `openScript` (`trelby/trelby.py:124`), which offers a crashed run's
      unsaved changes to that script (`MyCtrl.askRecovery`); then the
      untitled tabs a crashed run left are offered back
-     (`MyFrame.offerUntitledRecovery`, `trelby/trelby.py:132`,
+     (`MyFrame.offerUntitledRecovery`, `trelby/trelby.py:127`,
      safe-writing/autosave/2);
   8. `checkFonts()` warns if a screen font is not fixed-width
-     (`trelby/trelby.py:141`, `trelby/trelbyframe.py:782`);
-  9. **splash**: if `splashTime > 0` (default 3 s, `trelby/config.py:1207`) a
+     (`trelby/trelby.py:136`, `trelby/trelbyframe.py:782`);
+  9. **splash**: if `splashTime > 0` (default 3 s, `trelby/config.py:1208`) a
      `SplashWindow` is shown and closes itself on a one-shot timer
-     (`trelby/trelby.py:144`, `trelby/splash.py:61-64`, `trelby/splash.py:106`).
+     (`trelby/trelby.py:139`, `trelby/splash.py:61-64`, `trelby/splash.py:112`).
 
 ## Stage 1 — main window and editor
 
@@ -163,7 +164,7 @@ Baseline: Trelby 2.4.16.2 (`trelby/misc.py:20`) as forked into
   current tab's `MyCtrl.On<Name>` (e.g. `trelby/trelbyframe.py:1287-1291`).
 - Status area: page `x / y`, current element type, and what Tab and Enter
   will produce next (`MyCtrl.updateCommon`, `trelby/trelbyctrl.py:723`), and
-  the zoom control `- 100 % +` (`trelby/misc.py:209-214`). The status area
+  the zoom control `- 100 % +` (`trelby/misc.py:242-247`). The status area
   passes the keyboard focus back to the script when a click gives it focus
   (`MyFrame.OnStatusFocus`, `trelby/trelbyframe.py:1648`).
 
@@ -191,7 +192,7 @@ Baseline: Trelby 2.4.16.2 (`trelby/misc.py:20`) as forked into
 - **Line types** (`trelby/screenplay.py:17-25`): `SCENE`, `ACTION`,
   `CHARACTER`, `DIALOGUE`, `PAREN`, `TRANSITION`, `SHOT`, `NOTE`, `ACTBREAK`.
   Each has a one-character code and a name in `config._init`
-  (`trelby/config.py:1799`).
+  (`trelby/config.py:1812`).
 - **Line breaks** (`trelby/screenplay.py:6-14`): `LB_SPACE` (soft wrap at a
   space), `LB_NONE` (soft wrap inside a word), `LB_FORCED` (hard line break
   inside an element), `LB_LAST` (end of element). `LB_SPACE2` exists only to
@@ -210,7 +211,7 @@ Baseline: Trelby 2.4.16.2 (`trelby/misc.py:20`) as forked into
   Vertical space is counted in tenths of a line: each line is 10, plus the
   type's `beforeSpacing` / `intraSpacing`. Page capacity is
   `cfg.linesOnPage`, derived from paper height, margins and font size
-  (`trelby/config.py:652-655`), minus header lines, `CONTINUED:` and
+  (`trelby/config.py:653-656`), minus header lines, `CONTINUED:` and
   `(cont'd)` lines. Breaks are moved back so that scene headings, shots and
   characters are not left at the bottom of a page and at least
   `pbActionLines` / `pbDialogueLines` lines of action / dialogue stay
@@ -223,32 +224,32 @@ Baseline: Trelby 2.4.16.2 (`trelby/misc.py:20`) as forked into
 
 ## Stage 3 — editing and keyboard
 
-- `MyCtrl.OnKeyChar` (`trelby/trelbyctrl.py:1913`) receives every key, with the
-    key code from `util.eventKeyCode` (`trelby/util.py:209`): the Unicode
+- `MyCtrl.OnKeyChar` (`trelby/trelbyctrl.py:1915`) receives every key, with the
+    key code from `util.eventKeyCode` (`trelby/util.py:215`): the Unicode
     character, or the `WXK_` code for arrows, Home, End and other keys that
     have none. A key that matches no command is skipped, and GTK then uses an
     arrow to move the keyboard focus to another widget.
   - A printable character without Ctrl/Alt (`util.isValidInputChar`:
-    code 32–255 minus 0x7F–0x9F and 0xAD, `trelby/util.py:219`) replaces the
+    code 32–255 minus 0x7F–0x9F and 0xAD, `trelby/util.py:225`) replaces the
     selection if `overwriteSelectionOnInsert` and is inserted with
-    `Screenplay.addCharCmd` (`trelby/trelbyctrl.py:1916-1942`).
+    `Screenplay.addCharCmd` (`trelby/trelbyctrl.py:1918-1944`).
   - Anything else is looked up in `MyFrame.kbdCommands`
     (`trelby/trelbyframe.py:695-713`, built from `cfgGl.commands`,
-    `trelby/config.py:742`). Menu commands call `MyFrame.On<Name>`; the rest
-    call `MyCtrl.cmd<Name>` (`trelby/trelbyctrl.py:1949-1955`), which mostly
+    `trelby/config.py:743`). Menu commands call `MyFrame.On<Name>`; the rest
+    call `MyCtrl.cmd<Name>` (`trelby/trelbyctrl.py:1951-1957`), which mostly
     forward to `Screenplay.<name>Cmd`.
   - After every command: `cmdPost` fixes the column and refreshes
     auto-completion (`trelby/screenplay.py:2478`); the script is re-paginated
     if `paginateInterval` seconds (default 1) have passed
-    (`trelby/trelbyctrl.py:1966-1972`); the cursor line is scrolled into view
+    (`trelby/trelbyctrl.py:1968-1974`); the cursor line is scrolled into view
     (and its column, sideways, when the page is wider than the editor)
-    and the screen is redrawn (`trelby/trelbyctrl.py:1974-1977`).
-- **Enter** (`NewElement`, `trelby/config.py:998`) →
+    and the screen is redrawn (`trelby/trelbyctrl.py:1976-1979`).
+- **Enter** (`NewElement`, `trelby/config.py:999`) →
   `Screenplay.splitElementCmd` (`trelby/screenplay.py:2856`): splits the
   element at the cursor and gives the new element the current type's
   `newTypeEnter`. If an auto-completion list is open, the selected item
   replaces the line first (`trelby/screenplay.py:1529-1534`).
-- **Tab** (`trelby/config.py:1140`) → `Screenplay.tabCmd`
+- **Tab** (`trelby/config.py:1141`) → `Screenplay.tabCmd`
   (`trelby/screenplay.py:2865`): at the end of a non-empty element (or before
   the closing `)` of a parenthetical) it creates a new element of type
   `newTypeTab` (`tabMakesNew`, `trelby/screenplay.py:1713`); otherwise it
@@ -256,10 +257,10 @@ Baseline: Trelby 2.4.16.2 (`trelby/misc.py:20`) as forked into
   **Shift-Tab** converts to the previous one (`trelby/screenplay.py:2879`).
   The cycle is `ConfigGlobal.tabOrder`, Scene → Action → Character →
   Dialogue → Scene by default; an element outside it converts to Action
-  both ways (`ConfigGlobal.nextTypeTab`, `trelby/config.py:1454-1470`).
+  both ways (`ConfigGlobal.nextTypeTab`, `trelby/config.py:1459-1475`).
 - The Enter/Tab table and the cycle are **global**, not per script:
-  `ConfigGlobal.types` (`trelby/config.py:693-739`), one `TypeGlobal` per
-  line type (`trelby/config.py:230`), editable in Settings → Elements; the
+  `ConfigGlobal.types` (`trelby/config.py:694-740`), one `TypeGlobal` per
+  line type (`trelby/config.py:231`), editable in Settings → Elements; the
   cycle only in the config file (`TabOrder`).
 
   | current     | Enter      | Tab (new)  | Tab (convert) | Shift-Tab  |
@@ -284,7 +285,7 @@ Baseline: Trelby 2.4.16.2 (`trelby/misc.py:20`) as forked into
   - typing `(` as the only text of a Dialogue or Character element turns it
     into a Parenthetical `()` (`trelby/screenplay.py:2975-2981`).
 - Element type changes: Alt+letter shortcuts (e.g. Alt+A Action,
-  `trelby/config.py:766`) and the right-click menu call `convertTypeTo` (`trelby/screenplay.py:1412`, `trelby/trelbyctrl.py:87`).
+  `trelby/config.py:767`) and the right-click menu call `convertTypeTo` (`trelby/screenplay.py:1412`, `trelby/trelbyctrl.py:87`).
 - **Undo**: each edit records an `undo.*` object (`trelby/undo.py`) on a
   doubly linked list; consecutive typing and deleting are merged into word
   steps; history is trimmed past ~5 MB (`addUndo`,
@@ -294,11 +295,11 @@ Baseline: Trelby 2.4.16.2 (`trelby/misc.py:20`) as forked into
   (`getMatchingText`, `trelby/screenplay.py:1764`).
 - **Clipboard**: the internal clipboard keeps typed lines (`ClipData`,
   `trelby/screenplay.py:3184`); pasting from the system clipboard turns each
-  non-empty text line into an Action element (`trelby/trelbyctrl.py:1393`).
+  non-empty text line into an Action element (`trelby/trelbyctrl.py:1395`).
 
 ## Stage 4 — screen rendering (`viewmode`)
 
-- `MyCtrl.OnPaint` (`trelby/trelbyctrl.py:1979`) asks the active view mode
+- `MyCtrl.OnPaint` (`trelby/trelbyctrl.py:1981`) asks the active view mode
   (`gd.vm`, `trelby/globaldata.py:106`) for `getScreen(ctrl, True, True)` →
   `(texts, dpages)`: positioned `TextString`s and, outside draft mode, page
   rectangles (`trelby/viewmode.py:122`). It then paints the workspace, pages,
@@ -325,29 +326,29 @@ Baseline: Trelby 2.4.16.2 (`trelby/misc.py:20`) as forked into
   heading's text; a click on one shows a warning that numbers are
   permanent instead of placing the cursor in it
   (`MyCtrl.sceneNumberWarning`, fountain-native/scenes/4).
-- Screen fonts are the four global `font*` settings (`trelby/config.py:1279`)
-  turned into `wx.Font`s by `ConfigGui` (`trelby/config.py:1688-1739`); the
+- Screen fonts are the four global `font*` settings (`trelby/config.py:1280`)
+  turned into `wx.Font`s by `ConfigGui` (`trelby/config.py:1701-1752`); the
   element's screen style (caps/bold/italic/underline) comes from the script's
-  `Type.screen` (`trelby/config.py:193`). In Action lines, runs of words
+  `Type.screen` (`trelby/config.py:194`). In Action lines, runs of words
   written fully in capitals (accents included; a one-letter word only
   inside a run) are underlined as props, each run as one, on screen only;
-  the run being typed at the cursor waits until something ends it (`propwords.find_prop_words`, `trelby/trelbyctrl.py:2167-2179`). **Zoom** (50–300 % in steps of
+  the run being typed at the cursor waits until something ends it (`propwords.find_prop_words`, `trelby/trelbyctrl.py:2169-2181`). **Zoom** (50–300 % in steps of
   10, Ctrl `+` / `-` / `0`, Ctrl + wheel, the status control) scales those
   fonts and the draft row height only; it is a global setting and never
-  touches the PDF (`trelby/config.py:1730-1742`, `trelby/trelbyctrl.py:809`). Colors are the global `*Color`
-  settings (`trelby/config.py:1288-1343`) of the chosen theme, Light or Dark
+  touches the PDF (`trelby/config.py:1743-1755`, `trelby/trelbyctrl.py:809`). Colors are the global `*Color`
+  settings (`trelby/config.py:1293-1348`) of the chosen theme, Light or Dark
   (Settings → Colors, or the View → Dark theme check item, which switches
   at once and saves the config: `MyFrame.OnDarkTheme`,
   `trelby/trelbyframe.py:1599-1606`, `MyCtrl.OnDarkTheme`,
   `trelby/trelbyctrl.py:834-847`); each theme keeps its own colors
-  (`trelby/config.py:1405-1434`). Under Docker, Dark also starts GTK's dark
+  (`trelby/config.py:1410-1439`). Under Docker, Dark also starts GTK's dark
   variant (`docker/run.sh:34-39`).
 
 ## Stage 5 — save / open (`.fountain`)
 
 - **Fountain only** (fountain-native/io/3, 2026-10-25): Open and Save As
   offer Fountain and All files (`trelby/trelbyframe.py:876-889`,
-  `trelby/trelbyctrl.py:1637-1656`); every file opened is read as
+  `trelby/trelbyctrl.py:1639-1658`); every file opened is read as
   Fountain, except a name ending in `.trelby`, which is refused with a
   message (`MyCtrl.loadFile`, `trelby/trelbyctrl.py:150-157`); Save adds
   `.fountain` unless the name ends in it (`MyCtrl.saveFile`,
@@ -466,8 +467,8 @@ Baseline: Trelby 2.4.16.2 (`trelby/misc.py:20`) as forked into
   Saving the film's script renames the moved scenes in
   them, then places them again and writes the anchors that moved
   (`MyCtrl.saveFilmAnnotations`, `trelby/trelbyctrl.py:364`).
-- **Revert** reloads from disk (`trelby/trelbyctrl.py:1300`). **Close** asks
-  before discarding changes (`trelby/trelbyctrl.py:1241`). **Exit** with
+- **Revert** reloads from disk (`trelby/trelbyctrl.py:1302`). **Close** asks
+  before discarding changes (`trelby/trelbyctrl.py:1243`). **Exit** with
   unsaved changes asks once; Save saves every modified tab, showing each
   (`MyFrame.saveAll`, `trelby/trelbyframe.py:1807`), and calls the exit off
   if one stays unsaved; then it writes the window state and removes
@@ -600,7 +601,7 @@ Script → Sync to spec… (F5, toolbar) on a film's script
 
 ## Stage 7 — export
 
-- `MyCtrl.OnExportScript` (`trelby/trelbyctrl.py:1658`) first calls
+- `MyCtrl.OnExportScript` (`trelby/trelbyctrl.py:1660`) first calls
   `getExportable` (`trelby/trelbyctrl.py:858`): optionally runs `findError`
   and asks whether to continue, drops Note elements on a copy when
   `pdfRemoveNotes`, re-paginates. The format is the file dialog's filter
@@ -624,27 +625,28 @@ Script → Sync to spec… (F5, toolbar) on a film's script
   - **Final Draft XML** → `generateFDX` (`trelby/screenplay.py:367`);
   - **HTML** → `generateHtml` (`trelby/screenplay.py:250`), notes optional;
   - **Fountain** → `fountain.generate`, the same writer as Save
-    (`trelby/trelbyctrl.py:1692-1698`); what it cannot write so it reads
+    (`trelby/trelbyctrl.py:1694-1700`); what it cannot write so it reads
     back the same is listed as on Save (`showLost`);
   - **formatted text** → `generateText` (`trelby/screenplay.py:216`), page
     markers optional.
 - **Print** writes the same PDF to a temporary file and opens the configured
   PDF viewer, else the first one found (`xdg-open`, else `evince`, which the
-  Docker image has; `trelby/util.py:1204-1220`) (`trelby/trelbyctrl.py:1717`, `trelby/gutil.py:82`). Export
+  Docker image has; `trelby/util.py:1180`); on Windows, else the program
+  Windows opens PDFs with (`os.startfile`, `trelby/util.py:1231`) (`trelby/trelbyctrl.py:1719`, `trelby/gutil.py:82`). Export
   and Print make the PDF through `MyCtrl.makePDF`
-  (`trelby/trelbyctrl.py:1721`): a custom PDF font that cannot be used is
+  (`trelby/trelbyctrl.py:1723`): a custom PDF font that cannot be used is
   shown in a message box and nothing is written.
 - **Watermark** writes one PDF per line of the watermark list, with that
   text and an optional common mark printed in light gray at 45° behind each
   page (`trelby/watermarkdlg.py:12`).
 - **Compare scripts** diffs two open scripts' formatted text and shows the
-  diff as a colored PDF (`trelby/trelbyctrl.py:1178`,
+  diff as a colored PDF (`trelby/trelbyctrl.py:1180`,
   `trelby/screenplay.py:2248`).
 
 ## Stage 8 — reports
 
 - Each report re-paginates and builds a PDF that is opened in the viewer
-  (`trelby/trelbyctrl.py:1158-1176`, `trelby/reports.py`):
+  (`trelby/trelbyctrl.py:1160-1178`, `trelby/reports.py`):
   - **script report** — line counts per type, interior/exterior share,
     longest/average scene and action length, speaking characters
     (`trelby/scriptreport.py:10`);
