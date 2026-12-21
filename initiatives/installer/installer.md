@@ -43,7 +43,8 @@ the source, GPL-2.0, and probably a paid signing certificate).
    - Proposed path: A, with `windows-app/1` as a proof. If the proof finds
      the native window unfit for writing, stop and go to B; the tasks
      after it are then planned again.
-2. **What becomes a version** (before `setup/3`). Proposed: an installer
+2. **What becomes a version** — taken as proposed when Rafael said to go
+   on to the installer (2026-12-20), open to change: an installer
    is built from a commit on `dev` that passes the tests, when Rafael asks
    for one, named by date (`2026.12.20`). Not a release: `main` and its
    tags stay as they are.

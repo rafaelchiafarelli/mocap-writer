@@ -123,6 +123,24 @@ How it is built: `doc/architecture/index.html` (for people) and
 `doc/architecture.md` (for AI agents). Planning lives in `initiatives/`,
 process in `.claude/skills/mocap-workflow/`.
 
+## Installing on Windows
+
+Run `mocap-writer-setup-<version>.exe`: it installs **Mocap Writer** for
+your Windows user, with no administrator prompt, and needs neither WSL nor
+Docker.
+
+- **Update, or go back to an older version:** run that version's installer
+  over the one installed. Films and settings are not touched.
+- **Which version is installed:** Help → About, or Windows' installed apps.
+- **Uninstall:** Windows Settings → Apps → Mocap Writer. Films stay, and so
+  do the settings and recovery copies, in `%APPDATA%\mocap-writer`.
+
+To make a version, from WSL on a clean `dev`: `windows/make-setup.sh`. It
+runs both test suites, builds, checks the program in its real window and
+writes `G:\mocap-studio-downloads\apps\mocap-writer\<version>\`. It needs
+the unpacked Windows Python (`mocap-studio` `DEPENDENCIES.md`, C).
+`windows/bring-settings.sh`, once, brings the Docker writer's settings.
+
 ## From source
 
 Only Docker is needed on the host (Windows 11 with WSL2, or a Linux
