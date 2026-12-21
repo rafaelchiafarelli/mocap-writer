@@ -1,7 +1,6 @@
 # safe-writing — mocap-writer
 
-**Status:** Planned — not started (2026-12-20). Waits for the open
-decisions below.
+**Status:** Under way: the `autosave` epic done (2026-12-20); `backups` next.
 
 **Goal:** no writing is lost. A crash, a closed window or a power cut costs
 at most 5 minutes of typing, and a wrong change to the script or the bible
@@ -25,31 +24,27 @@ Rafael made it the project's main line that day.
   bible.
 - **Autosave never runs the real Save.** Save numbers scenes and can stop
   to ask "Renumber all scenes?" (`MyCtrl.numberScenes`,
-  `trelby/trelbyctrl.py:346`), rewrites the title block and renames
-  records (`MyCtrl.saveFile`, `trelby/trelbyctrl.py:209`). Every 5 minutes
+  `trelby/trelbyctrl.py:410`), rewrites the title block and renames
+  records (`MyCtrl.saveFile`, `trelby/trelbyctrl.py:264`). Every 5 minutes
   that would interrupt typing and change numbers by itself. Autosave
   writes a recovery copy instead; the script file changes only on Save.
 - Writing comes first: autosave and backups never hold up typing; a
   failure is shown once in the status area, never as a dialog every 5
   minutes.
-- No change to `mocap-contracts` expected: a backups folder inside the
-  film root is a new part added with `Film.addPart`, as `source/` is
-  (`trelby/film.py:188`).
+- No change to `mocap-contracts`: the parts' names in `film.json` are a
+  fixed list there (`backups` is not in it, found 2026-12-20), so
+  `backups/` is a plain folder in the film root, not a part, as a film's
+  `analysis/` is.
 
-**Open decisions for Rafael** (before the tasks that need them):
-1. **Where the backups go** (before `backups/1`) — inside the film root
-   (`backups/`, travels with the film) or one folder on G: for every
-   film (`G:\mocap-writer-backups\<film>\`, survives the film folder being
-   deleted). Neither protects against the disk failing: both are on G:.
-   Proposed: inside the film root.
-2. **How many are kept** (before `backups/1`) — proposed: the last 20.
-3. **When a copy is taken** (before `backups/2`) — proposed: on opening
-   the film, before anything changes, and on every Save (Ctrl+S).
-   Alternative: at every autosave that found changes (5-minute history,
-   20 copies = 100 minutes back).
-4. **Restoring** (before `backups/3`) — from inside the writer (File →
-   Restore backup…) or by hand (unzip a copy). Proposed: by hand first,
-   `backups/3` only if it is missed.
+**Decided (Rafael, 2026-12-20, "pode seguir com as propostas"):**
+1. **Where the backups go** — inside the film root, a `backups/` folder
+   that travels with the film. Neither place protects against the disk
+   failing (both are on G:).
+2. **How many are kept** — the last 20.
+3. **When a copy is taken** — on opening the film, before anything
+   changes, and on every Save (Ctrl+S).
+4. **Restoring** — by hand first (unzip a copy); `backups/3` only if it
+   is missed.
 
 **Initiative gate:** on the neutral film (`tools/make_fixture_film.py`):
 type, kill the container, start again: the writer offers the recovered

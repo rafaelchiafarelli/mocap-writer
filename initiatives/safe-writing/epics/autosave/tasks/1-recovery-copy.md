@@ -1,5 +1,6 @@
 ## 1. The recovery copy
 
+- **Status:** Done (2026-12-20) — `trelby/autosave.py`, `MyFrame.autosaveAll` on a 5-minute `wx.Timer`, the note in the title bar, copies cleared on Save, discard and exit; the host's time zone in `docker/run.sh`; checked through the real window with a 1-minute setting.
 - **Type:** code
 - **Depends on:** nothing new (stdlib, wx already in the image)
 - **Contract:**

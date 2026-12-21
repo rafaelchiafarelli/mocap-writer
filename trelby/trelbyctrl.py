@@ -14,6 +14,7 @@ import trelby.config as config
 import trelby.dialoguechart as dialoguechart
 import trelby.error as error
 import trelby.finddlg as finddlg
+import trelby.autosave as autosave
 import trelby.fountain as fountain
 import trelby.frontmatter as frontmatter
 import trelby.gutil as gutil
@@ -117,6 +118,9 @@ class MyCtrl(wx.Control):
         self.findDlgElements = None
 
     def createEmptySp(self):
+        # names this tab's recovery copy while it has no file
+        # (safe-writing/autosave/1)
+        self.untitledKey = autosave.newUntitledKey()
         self.clearVars()
         self.sp = screenplay.Screenplay(self.gd.cfgGl)
         self.sp.titles.addDefaults()
@@ -155,10 +159,24 @@ class MyCtrl(wx.Control):
         if sp is None:
             return
 
+        # unsaved changes left by a run that did not close normally: the
+        # tab opens with them, changed, before the film's settings are
+        # applied to it (safe-writing/autosave/2)
+        recovered = self.askRecovery(fileName)
+        if recovered is not None:
+            sp = fountain.load(recovered, self.gd.cfgGl)
+
         self.clearVars()
         self.sp = sp
         self.setFile(fileName)
         self.refreshCache()
+
+        # MyFrame.loadFilmSettings, which runs next for a film's script,
+        # keeps a recovered tab marked changed
+        self.recovered = recovered is not None
+
+        if self.recovered:
+            self.sp.markChanged(True)
 
         # saved cursor position might be anywhere, so we can't just
         # display the first page
@@ -175,6 +193,43 @@ class MyCtrl(wx.Control):
                 + msg,
                 _("Scene numbers"),
             )
+
+    # the recovery copy of fileName to open instead of the file, or None:
+    # asks once when a copy is pending; Discard deletes it. ask(text) ->
+    # True to recover (the question as a dialog unless given, for tests)
+    # (safe-writing/autosave/2)
+    def askRecovery(self, fileName, ask=None):
+        p = autosave.pending(misc.confPath, fileName)
+        if p is None:
+            return None
+
+        msg = _(
+            "{} has unsaved changes from {}: the writer did not close "
+            "normally.\n\nRecover them? The script opens with them, not "
+            "saved yet. No deletes them."
+        ).format(os.path.basename(fileName), p.when())
+
+        if p.stale:
+            msg += "\n\n" + _(
+                "The file was changed after that copy was taken: recovering "
+                "puts the copy's text in place of the file's."
+            )
+
+        if ask is None:
+            ask = lambda m: wx.MessageBox(
+                m, _("Recover unsaved changes"), wx.YES_NO | wx.ICON_QUESTION,
+                self.gd.mainFrame,
+            ) == wx.YES
+
+        if ask(msg):
+            return p.text
+
+        try:
+            autosave.clear(misc.confPath, fileName)
+        except OSError:
+            pass
+
+        return None
 
     # a .fountain file -> Screenplay, or None after telling the user why
     # options: the Import -> Fountain options (fountain.importOptions
@@ -208,6 +263,7 @@ class MyCtrl(wx.Control):
     # unless the name ends in it). returns True on success.
     def saveFile(self, fileName):
         fileName = str(util.ensureEndsIn(fileName, ".fountain"))
+        oldFileName = self.fileName
 
         if not self.numberScenes():
             return False
@@ -228,10 +284,18 @@ class MyCtrl(wx.Control):
             self.sp.fountainSource = res.source
             self.setFile(fileName)
             self.sp.markChanged(False)
+            # the old name's copy too: after a Save As it no longer belongs
+            # to that file (safe-writing/autosave/1)
+            self.clearAutosave(oldFileName)
             self.gd.mru.add(fileName)
             self.saveFilmSettings()
             self.renameFilmScenes()
             self.saveFilmAnnotations()
+
+            # the film with its records as this save left them
+            # (safe-writing/backups/2)
+            if of is not None:
+                self.gd.mainFrame.backupFilm(of.film, "save")
 
             if res.lost:
                 self.showLost(res.lost)
@@ -1189,7 +1253,27 @@ class MyCtrl(wx.Control):
             ):
                 return False
 
+        # the changes are given up (close, revert): so is their recovery
+        # copy (safe-writing/autosave/1)
+        self.clearAutosave()
+
         return True
+
+    # remove this tab's recovery copies: the file's, the untitled key's and,
+    # given, another file name's (safe-writing/autosave/1); never raises
+    def clearAutosave(self, otherFileName=None):
+        names = {self.fileName, otherFileName} - {None}
+
+        key = getattr(self, "untitledKey", None)
+
+        try:
+            if key:
+                autosave.clear(misc.confPath, None, key)
+
+            for n in names:
+                autosave.clear(misc.confPath, n)
+        except OSError:
+            pass
 
     # page up (dir == -1) or page down (dir == 1) was pressed, handle it.
     # cs = CommandState.

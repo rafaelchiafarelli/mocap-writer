@@ -56,6 +56,13 @@ done
 # the dialogs but cannot be written (bugs/tooling/8)
 home_args=(-v "$HOME":"$HOME")
 
+# the host's time zone, so times shown in the window (e.g. "autosaved
+# 14:35", safe-writing/autosave/1) are the host's clock, not UTC
+tz_args=()
+if [ -e /etc/localtime ]; then
+    tz_args=(-v "$(readlink -f /etc/localtime)":/etc/localtime:ro)
+fi
+
 exec docker run --rm \
     --user "$(id -u):$(id -g)" -e HOME=/tmp \
     "${display_args[@]}" \
@@ -64,6 +71,7 @@ exec docker run --rm \
     -v "$repo":/app:ro \
     "${drive_args[@]}" \
     "${home_args[@]}" \
+    "${tz_args[@]}" \
     -v "$work":"$work" -w "$work" -e MOCAP_WRITER_WORK_DIR="$work" \
     -v "$config":/config \
     "$image"

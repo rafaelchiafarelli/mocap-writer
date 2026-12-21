@@ -1,5 +1,6 @@
 ## 2. Offer the copy back
 
+- **Status:** Done (2026-12-20) — `autosave.pending` / `untitledPending`, `MyCtrl.askRecovery` in `loadFile`, `MyFrame.offerUntitledRecovery` at start; both questions checked through the real window with a crashed run's copies.
 - **Type:** code
 - **Depends on:** autosave/1
 - **Contract:**

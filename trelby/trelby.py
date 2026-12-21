@@ -128,6 +128,9 @@ class MyApp(wx.App):
         for arg in opts.filenames:
             mainFrame.openScript(arg)
 
+        # untitled scripts a crashed run left (safe-writing/autosave/2)
+        mainFrame.offerUntitledRecovery()
+
         mainFrame.Show(True)
 
         # windows needs this for some reason
