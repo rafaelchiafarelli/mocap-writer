@@ -6,6 +6,7 @@ what is made here; making it does.
 **Entry points:** from WSL:
 - `windows/test.sh [pytest args]` — the test suite with the Windows Python.
 - `windows/build.sh <version>` — the program folder; prints its path.
+- `windows/installer.sh <program folder> <version> <setup.exe>`.
 **Inputs → Outputs:** this repository, the unpacked Windows Python
 (`mocap-studio` `DEPENDENCIES.md`, C), the Docker image (dictionary, manual)
 → `%LOCALAPPDATA%\mocap-writer-dev\`; nothing is written here.
@@ -28,6 +29,12 @@ what is made here; making it does.
   `misc.getFullPath`, harpia's packages (imported by name).
 - `check.py` — `check.exe`: a neutral film opened in the real window, typed
   in, saved; dictionary, manual, icon, PDF, version, text widths.
+- `installer.sh` — writes the uninstaller's list (one `Delete` per file) and
+  runs `makensis`; `Dockerfile` is its image (NSIS 3.09, zlib/libpng licence).
+- `installer.nsi` — the installer: per user, in
+  `%LOCALAPPDATA%\Programs\mocap-writer`, shortcuts `Mocap Writer`, entry in
+  Windows' installed apps. Exit codes when silent (`/S`): 2 the writer is
+  open, 3 the old version could not be removed, 4 a file was not written.
 - `licenses.py` — the licence texts of every library in the bundle.
 
 ## Key facts / gotchas
@@ -35,6 +42,9 @@ what is made here; making it does.
 - Hunspell opens a dictionary in a Windows path with an accent as empty,
   without an error, so `spellcheck.openHunspell` opens it from inside its
   folder and `loadLanguage` tries a word (found by `check.exe`).
+- An update runs the installed version's own uninstaller (`/UPGRADE`: files
+  only, shortcuts and entry kept), so each version removes exactly its files.
+  Files it did not install stay, and so do the settings.
 - A new file read by path must be added to `writer.spec`; a use of it to
   `check.py`.
 - `src\` is replaced on every run.
