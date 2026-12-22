@@ -675,25 +675,25 @@ Application and editor (wx)
   Errors the film refuses are shown, never raised (`guard`). A line under
   the buttons names the cursor's scene and the bible items linked to it
   (`showScene`, called from `MyCtrl.updateCommon`,
-  `trelby/biblepanel.py:572`); This scene… under it, enabled in a numbered
+  `trelby/biblepanel.py:573`); This scene… under it, enabled in a numbered
   scene, ticks the sets, characters and props in it (`OnThisScene`,
   links/6). From script… opens the links commands
   (`OnScriptMenu`, `trelby/biblepanel.py:473`): each shows its plan in a
   checklist (`choose`) and does only what is checked; Link scenes to sets
   ticks the links to known sets and leaves new sets unticked
-  (`OnLinkSets`, `trelby/biblepanel.py:540`); Find props lists links to
+  (`OnLinkSets`, `trelby/biblepanel.py:541`); Find props lists links to
   known props and new props, all ticked (real-use/snags/2: capitals are
   written to be props, unticking is the exception), then offers to mark the
   ones not made as not a prop for the film (`OnFindProps`,
-  `trelby/biblepanel.py:634`); Find characters does the same for the
-  speakers, its new ones unticked (`OnFindCharacters`, `trelby/biblepanel.py:782`); Review all… is the bible review of all three (`OnReviewAll`, new items
+  `trelby/biblepanel.py:635`); Find characters does the same for the
+  speakers, its new ones unticked (`OnFindCharacters`, `trelby/biblepanel.py:783`); Review all… is the bible review of all three (`OnReviewAll`, new items
   unticked); Wardrobe gaps lists the characters in a
   scene with no wardrobe there (`OnWardrobeGaps`,
-  `trelby/biblepanel.py:680`). The item menu's Copy makes `<name> copy`
+  `trelby/biblepanel.py:681`). The item menu's Copy makes `<name> copy`
   next to it and names the scenes the original is used in (`OnCopy`,
-  `trelby/biblepanel.py:702`); Copy to another film… opens that film's
+  `trelby/biblepanel.py:703`); Copy to another film… opens that film's
   bible (the open one, when that film is open in the window) and copies
-  into it (`OnCopyToFilm`, `trelby/biblepanel.py:722`).
+  into it (`OnCopyToFilm`, `trelby/biblepanel.py:723`).
 - `actpanel.py` — `ActPanel` (`trelby/actpanel.py:12`): 200 px (at 96 dpi)
   wide, one row per act with its name, `n scenes` and a bar as long as its
   scene count against the largest act; the cursor's act highlighted; a

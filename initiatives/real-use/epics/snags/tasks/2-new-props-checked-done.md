@@ -4,7 +4,7 @@
 would become props; they were underlined, as expected, but never reached
 the bible's props. They only do through the bible panel's From script… →
 Find props, which lists the new props unchecked (`OnFindProps`,
-`trelby/biblepanel.py:634`, the checked list is only the links to known
+`trelby/biblepanel.py:635`, the checked list is only the links to known
 props).
 
 **In:** `biblelinks.propPlan` (unchanged), the Find props dialog.
@@ -30,3 +30,4 @@ installed writer.
 - `OnFindProps` checks every line; the dialog says "Uncheck what is not a prop". What is left unchecked is still offered as "not a prop". Find characters, Link scenes to sets and Review all… unchanged.
 - Docs: `trelby/CLAUDE.md`, both architecture pages (the Find props trace), `tests/CLAUDE.md`.
 - Tests: Docker 523 passed; Windows 522 passed, 1 skipped. The dialog itself is for Rafael in the installed writer.
+- Checked by Rafael in the installed writer 2026.12.22.3 (2026-12-22): he found From script… → Find props in the bible panel and "funcionou".

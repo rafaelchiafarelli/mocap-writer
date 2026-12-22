@@ -10,7 +10,7 @@ first in the creator's own library, then on Poly Haven.
 **Why:** while writing, the creator often has an image in mind (Rafael,
 2026-12-15). The bible already keeps photos, references and `.blend` files
 per item, but shows them as file names only (`trelby/bibleform.py:212`),
-and the cursor's scene as item names only (`trelby/biblepanel.py:572`).
+and the cursor's scene as item names only (`trelby/biblepanel.py:573`).
 
 **Scope:** thumbnails in the item's form and for the cursor's scene; the
 preview stored inside a `.blend`; a library of reusable items, searched by
