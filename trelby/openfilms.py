@@ -10,15 +10,29 @@ import trelby.bible as bible
 
 
 class OpenFilm:
-    def __init__(self, f):
+    # ask(what, conflicts) -> "mine" or "theirs", given to the bible and the
+    # annotations for two saves of one record (writer-storage/6)
+    def __init__(self, f, ask=None):
         self.film = f
-        self.bible = bible.Bible(f)
-        self.annotations = annotations.Annotations(f)
+        self.ask = ask
+        self.reload()
 
     # read the bible and the annotations again (after the relink dialog)
     def reload(self):
         self.bible = bible.Bible(self.film)
         self.annotations = annotations.Annotations(self.film)
+        self.bible.ask = self.annotations.ask = self.ask
+
+    # what another program saved since the last look (writer-storage/6):
+    # (bible ids changed, annotation ids changed), both empty when the
+    # database did not change
+    def refresh(self):
+        db = self.film.db
+
+        if db is None or not db.changed():
+            return set(), set()
+
+        return self.bible.refresh(), self.annotations.refresh()
 
 
 def key(path):
@@ -26,13 +40,22 @@ def key(path):
 
 
 class OpenFilms:
-    def __init__(self):
+    def __init__(self, ask=None):
         # key(root) -> OpenFilm
         self.films = {}
 
-    # open f, replacing a film already open from the same root
+        # given to every film opened (OpenFilm)
+        self.ask = ask
+
+    # open f, replacing a film already open from the same root (its
+    # database is closed)
     def add(self, f):
-        of = OpenFilm(f)
+        old = self.films.get(key(f.root))
+
+        if old is not None and old.film is not f:
+            old.film.close()
+
+        of = OpenFilm(f, self.ask)
         self.films[key(f.root)] = of
 
         return of

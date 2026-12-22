@@ -89,7 +89,7 @@ def test_cancel_writes_nothing(tmp_path):
     b = newBible(tmp_path)
     importfilm.plan(b, u.loadString(SCRIPT))
 
-    assert b.items == {} and b.film.changes() == []
+    assert b.items == {} and b.film.changes() == [] and b.film.db.history.list() == []
 
 
 def test_into_an_open_film_new_items_have_no_scenes_and_nothing_is_linked(tmp_path):

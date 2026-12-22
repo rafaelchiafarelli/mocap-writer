@@ -34,27 +34,19 @@ def test_save_load_round_trip_and_the_change_log(tmp_path):
     back = frontmatter.load(film.Film.open(tmp_path))
 
     assert back == fm
-    assert [c.path for c in f.changes()] == ["settings/front-matter.json"]
+    assert [(h.table, h.key) for h in f.db.history.list()] == [("FilmDocument", "front-matter")]
 
 
-def test_an_invalid_file_is_a_problem_not_a_crash(tmp_path):
+def test_an_invalid_record_is_never_stored(tmp_path):
     f = film.Film.create(tmp_path, "")
-    (tmp_path / "settings").mkdir(exist_ok=True)
-    (tmp_path / "settings" / "front-matter.json").write_text('{"title": 3}')
-    g = film.Film.open(tmp_path)
 
-    assert frontmatter.load(g) == frontmatter.empty()
-    assert [p.where for p in g.problems] == ["settings/front-matter.json"]
+    try:
+        f.saveDocument("front-matter", '{"title": 3}')
+    except mc.ContractError:
+        pass
 
-
-def test_an_older_film_gets_the_part_on_first_save(tmp_path):
-    f = film.Film.create(tmp_path, "")
-    f.index.parts.remove(f.part("front-matter"))
-    f.saveIndex()
-    g = film.Film.open(tmp_path)
-    frontmatter.save(g, frontmatter.empty())
-
-    assert film.Film.open(tmp_path).part("front-matter").path == "settings/front-matter.json"
+    assert f.document("front-matter") is None
+    assert frontmatter.load(f) == frontmatter.empty() and f.problems == []
 
 
 def filled():

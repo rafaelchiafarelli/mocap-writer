@@ -40,8 +40,8 @@ def test_ids_count_per_kind_and_are_saved_first(tmp_path):
 
     assert [f.newId("character"), f.newId("character"), f.newId("prop")] == [
         "character-w-1", "character-w-2", "prop-w-1"]
-    assert json.loads((tmp_path / "ids" / "w.json").read_text()) == {
-        "next": {"character": 3, "prop": 2}}
+    assert [(c.id, c.next) for c in f.db.counters.list()] == [("w:character", 3), ("w:prop", 2)]
+    assert not (tmp_path / "ids").exists()
     assert film.Film.open(tmp_path).newId("character") == "character-w-3"
 
 
@@ -110,32 +110,23 @@ def test_a_film_with_a_part_and_a_file_deleted_opens_and_lists_both(tmp_path):
     f = film.Film.create(tmp_path, "x\n")
     (tmp_path / "script.fountain").unlink()
     shutil.rmtree(tmp_path / "annotations")
-    (tmp_path / "ids" / "w.json").write_text("{")
 
     g = film.Film.open(tmp_path)
 
-    assert [p.where for p in g.problems] == ["script.fountain", "annotations/", "ids/w.json"]
+    assert [p.where for p in g.problems] == ["script.fountain", "annotations/"]
     assert g.part("bible") is not None
 
 
-def test_a_lost_writer_counter_never_reuses_ids(tmp_path):
-    film.Film.create(tmp_path)
-    (tmp_path / "ids" / "w.json").unlink()
-    g = film.Film.open(tmp_path)
-
-    assert "ids/w.json" in [p.where for p in g.problems]
-
-    with pytest.raises(film.FilmError):
-        g.newId("prop")
-
-
-def test_the_contracts_fixture_opens(tmp_path):
+# writer-storage/4: the writer keeps no file storage; a film of an older
+# writer (the contracts' film-v1 fixture) is refused with the command that
+# converts it
+def test_a_film_in_files_is_refused_with_the_converter(tmp_path):
     shutil.copytree(CONTRACTS, tmp_path / "f", ignore=shutil.ignore_patterns("invalid"))
-    f = film.Film.open(tmp_path / "f")
 
-    assert {p.where for p in f.problems} == {
-        "script.fountain", "bible/", "annotations/",
-        "proposals/props-continuity-planner/", "history/"}
+    with pytest.raises(film.FilmError, match="mocap_contracts.film_convert"):
+        film.Film.open(tmp_path / "f")
+
+    assert not (tmp_path / "f" / mc.film.WORKFLOW_FILE).exists()
 
 
 def test_an_agent_space_rule_is_checked_before_writing(tmp_path):

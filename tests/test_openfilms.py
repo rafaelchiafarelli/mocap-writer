@@ -38,6 +38,7 @@ def test_opening_a_film_again_replaces_it(tmp_path):
     assert again is not a
     assert films.at(tmp_path / "a") is again
     assert len(films.films) == 2
+    assert a.film.db is None and again.film.db is not None  # the old one's database closed
 
 
 class FakeCtrl:
@@ -151,3 +152,26 @@ def test_a_save_writes_its_own_films_records(tmp_path):
 
     assert sorted(a.bible.scenes(setA)) == ["2"]
     assert sorted(b.bible.scenes(setB)) == ["1"]
+
+
+# film-database writer-storage/6: the window's question reaches every
+# film's bible and annotations, and a film tells what another program saved
+def test_a_film_passes_the_question_and_reads_what_changed(tmp_path):
+    from tests.test_bible import storyboarderSets
+
+    ask = lambda what, conflicts: "mine"  # noqa: E731
+    films = openfilms.OpenFilms(ask)
+    of = films.add(film.Film.create(tmp_path / "a", "INT. A - DAY #1#\n"))
+    assert of.bible.ask is ask and of.annotations.ask is ask
+
+    cup = of.bible.create("prop", "Cup")
+    of.bible.setValues(cup, "look.color", ["red"], "creator-approved", "decision", "creator")
+    of.refresh()
+    assert of.refresh() == (set(), set())
+
+    storyboarderSets(tmp_path / "a", cup.id, "look.color", "green")
+    assert of.refresh() == ({cup.id}, set())
+    assert [v.text for v in cup.msg.values] == ["green"]
+
+    of.reload()
+    assert of.bible.ask is ask

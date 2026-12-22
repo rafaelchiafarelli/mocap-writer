@@ -63,7 +63,7 @@ def run(film, b, sp, time=None):
 def accept(film, r):
     text = mc.to_json(r.index)
     film.writeText(syncDir(film) + LAST, text, "writer")
-    film.writeText(sceneindex.path(film), text, "writer")
+    sceneindex.store(film, r.index)
 
 
 # what a change says, for the change panel

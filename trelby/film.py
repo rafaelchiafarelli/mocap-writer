@@ -7,19 +7,43 @@
 # the format is the mocap-contracts film.harpia (third_party/mocap-contracts):
 # every file is read and written through its from_json / to_json, so a file
 # that breaks its message is never written and is refused on read.
+#
+# a film kept in its database (film.json's storage, film-database
+# writer-storage) has its records in workflow.sqlite, open in self.db for as
+# long as the film is: every record of the writer, and the history of their
+# changes. a film not so marked (an older writer's) does not open.
 
-import datetime
-import json
 import os
 import tempfile
 from pathlib import Path
 
 import mocap_contracts as mc
+from mocap_contracts import db as cdb
+from mocap_contracts import errors
 from mocap_contracts import film as cf
 
 import trelby.relink as relink
 
 PROGRAM = "mocap-writer"
+
+# film.json's mark of a film whose records are in its database
+DATABASE = mc.FilmStorage.Value("FILM_STORAGE_DATABASE")
+
+# the writer's records in the database: message name -> Database attribute
+TABLES = {
+    "BibleEntry": "bible_entries",
+    "BibleStoryValue": "bible_story",
+    "BibleLookValue": "bible_looks",
+    "BibleSceneLink": "bible_links",
+    "FilmWords": "words",
+    "ScriptNote": "notes",
+    "ShotMark": "shot_marks",
+    "ShotPicture": "shot_pictures",
+    "ScriptScene": "scenes",
+    "ScriptState": "script_state",
+    "FilmDocument": "documents",
+    "FilmCounter": "counters",
+}
 
 # the parts of a new film (layout/1, "Default parts")
 DEFAULT_PARTS = (
@@ -74,6 +98,10 @@ class Film:
         # [Problem], filled on open and by the readers of each part
         self.problems = []
 
+        # the film's database (mocap_contracts.db.Database), None for a film
+        # whose records are in files
+        self.db = None
+
     # open the film at root and list what is missing or invalid in
     # self.problems. raises FilmError if film.json is missing or invalid.
     @classmethod
@@ -82,9 +110,18 @@ class Film:
         index = _read(root / cf.FILM_FILE, mc.Film, FilmError)
         f = cls(root, index, owner)
 
+        if index.storage != DATABASE:
+            raise FilmError(
+                _("%s keeps its records in files, from an older writer: convert it "
+                  "first with python -m mocap_contracts.film_convert \"%s\" --do")
+                % (root, root)
+            )
+
+        f.db = _openDatabase(root, owner, new=False)
+
         for p in index.parts:
-            # a file part other than the script (settings) that is missing
-            # was not written yet: its program uses defaults
+            # a file part other than the script (settings, front matter) is
+            # not looked for: its record is in the database
             notYet = not p.path.endswith("/") and p.name != cf.SCRIPT_PART
 
             if not (root / p.path).exists() and not notYet:
@@ -96,28 +133,13 @@ class Film:
                     f.partRef(p),
                 )
 
-        for s in index.spaces:
-            rel = cf.ids_file(s.code)
-
-            if (root / rel).exists():
-                try:
-                    _read(root / rel, mc.IdCounters, mc.ContractError)
-                except mc.ContractError as e:
-                    f.problem(_("Id counters of '%s'") % s.code, rel, str(e))
-
-            elif s.code == cf.WRITER_SPACE:
-                f.problem(
-                    _("Id counters of '%s'") % s.code,
-                    rel,
-                    _("the file is missing: no new record can get an id"),
-                )
-
         return f
 
     # make a new film at root, a folder with no film.json yet: film.json
     # with the default parts and the writer's space, its counters and the
-    # folder parts. scriptText, if given, becomes the script part. the
-    # writer owns film.json, so only the writer creates a film.
+    # folder parts, and its database. scriptText, if given, becomes the
+    # script part. the writer owns film.json, so only the writer creates a
+    # film.
     @classmethod
     def create(cls, root, scriptText=None):
         root = Path(root)
@@ -130,12 +152,13 @@ class Film:
             origin=_origin(),
             parts=[mc.FilmPart(name=n, path=p, owner=cf.WRITER) for n, p in DEFAULT_PARTS],
             spaces=[mc.IdSpace(code=cf.WRITER_SPACE, owner=cf.WRITER)],
+            storage=DATABASE,
         )
 
         root.mkdir(parents=True, exist_ok=True)
         f = cls(root, index, cf.WRITER)
+        f.db = _openDatabase(root, cf.WRITER, new=True)
         f.saveIndex()
-        f.writeText(cf.ids_file(cf.WRITER_SPACE), mc.to_json(mc.IdCounters()))
 
         for p in index.parts:
             if p.path.endswith("/"):
@@ -145,6 +168,60 @@ class Film:
             f.writeText(f.part("script").path, scriptText)
 
         return f
+
+    # the database table of a record (a message of TABLES)
+    def table(self, row):
+        return getattr(self.database(), TABLES[row.DESCRIPTOR.name])
+
+    # the film's database; a film in files has none
+    def database(self):
+        if self.db is None:
+            raise FilmError(
+                _("This film keeps its records in files: convert it first "
+                  "(python -m mocap_contracts.film_convert <film> --do).")
+            )
+
+        return self.db
+
+    # turn the records old (as last read) into new, table by table, only
+    # what differs; inside the caller's group, or one of its own
+    def replaceRows(self, old, new, by=None):
+        with self.database().group(by=by or self.owner):
+            for kind in TABLES:
+                a = [r for r in old if r.DESCRIPTOR.name == kind]
+                b = [r for r in new if r.DESCRIPTOR.name == kind]
+
+                if a or b:
+                    self.table((a or b)[0]).replace(a, b)
+
+    # the text of the film's document name (film_tables.DOCUMENTS:
+    # script-settings, front-matter), or None if it was never saved
+    def document(self, name):
+        row = self.database().documents.read(name)
+
+        return row.json if row is not None else None
+
+    # save the document name as text; False (nothing written) if it holds
+    # that text already. the writer alone edits documents: the record as
+    # it is now is the one replaced.
+    def saveDocument(self, name, text, by=None):
+        db = self.database()
+
+        with db.group(by=by or self.owner):
+            now = db.documents.read(name)
+
+            if now is not None and now.json == text:
+                return False
+
+            db.documents.replace([now] if now is not None else [], [mc.FilmDocument(id=name, json=text)])
+
+        return True
+
+    # close the database; the film is not used after this
+    def close(self):
+        if self.db is not None:
+            self.db.close()
+            self.db = None
 
     def problem(self, what, where, why, ref=None):
         self.problems.append(Problem(what, where, why, ref))
@@ -268,11 +345,11 @@ class Film:
             return None
 
     # write text to rel, atomically (a crash leaves the old file or the new
-    # one, never half of one). a record's change is logged (layout/5) as
-    # made by by, default this program's owner.
+    # one, never half of one). the files the writer still writes (the
+    # script, the sync files, film.json) are not records: nothing is told in
+    # the history. by is kept for the callers.
     def writeText(self, rel, text, by=None):
         self.checkWrite(rel)
-        before = self.textOrNone(rel) if self.logs(rel) else None
         path = self.root / rel
         path.parent.mkdir(parents=True, exist_ok=True)
 
@@ -289,121 +366,30 @@ class Film:
 
             raise
 
-        if self.logs(rel) and before != text:
-            self.log(rel, "UPDATE" if before is not None else "CREATE", before, text, by)
-
     def deleteFile(self, rel, by=None):
         self.checkWrite(rel)
-        before = self.textOrNone(rel) if self.logs(rel) else None
         (self.root / rel).unlink()
 
-        if before is not None:
-            self.log(rel, "DELETE", before, None, by)
-
-    # True if a write to rel goes into the change log: a text record in a
-    # part other than the script and the history, when this program owns
-    # the history. film.json and the id counters are bookkeeping, not
-    # records.
-    def logs(self, rel):
-        p = self.partOf(rel)
-        history = self.part("history")
-
-        return bool(
-            p
-            and history
-            and p.name not in ("history", cf.SCRIPT_PART)
-            and self.owns(history.path)
-            and not self.derived(rel)
-        )
-
-    # True for the files built from the script by code, never edited
-    # (preprod-link): the scene index and the sync folder in the bible part
-    def derived(self, rel):
-        p = self.part("bible")
-
-        if not p:
-            return False
-
-        base = p.path.rstrip("/") + "/"
-
-        return rel == base + "scene-index.json" or rel.startswith(base + "sync/")
-
-    # append one Change to history/<yyyy-mm>.jsonl
-    def log(self, rel, op, before, after, by):
-        time = (
-            datetime.datetime.now(datetime.timezone.utc)
-            .isoformat(timespec="microseconds")
-            .replace("+00:00", "Z")
-        )
-        c = mc.Change(
-            time=time,
-            by=by or self.owner,
-            path=rel,
-            op=mc.ChangeOp.Value("CHANGE_OP_" + op),
-        )
-        record = _recordId(after if after is not None else before)
-
-        if record:
-            c.record = record
-
-        if before is not None:
-            c.before = before
-
-        if after is not None:
-            c.after = after
-
-        line = json.dumps(json.loads(mc.to_json(c)), ensure_ascii=False)
-        logRel = self.historyFile(time)
-        path = self.root / logRel
-        path.parent.mkdir(parents=True, exist_ok=True)
-
-        with open(path, "a", encoding="utf-8", newline="") as fp:
-            fp.write(line + "\n")
-
-    # the log file of a change made at time, inside the history part
-    def historyFile(self, time):
-        default = cf.history_file(time)
-        history = self.part("history").path
-
-        return history + default.removeprefix("history/")
-
-    # every logged Change, oldest first; only by's if by is given. a line
-    # that breaks its message is a problem, not a crash.
+    # every change in the film's history (RecordChange), oldest first; only
+    # by's if by is given. a change of a record (table: its message) and a
+    # change of a file from before the database (table "file", the line of
+    # the old history/*.jsonl the converter brought in) are both there.
     def changes(self, by=None):
-        folder = self.partPath("history")
-        out = []
+        out = sorted(self.database().history.list(), key=_changeNumber)
 
-        if folder is None or not folder.is_dir():
-            return out
+        return [c for c in out if by is None or c.by == by]
 
-        for path in sorted(folder.glob("*.jsonl")):
-            for i, line in enumerate(path.read_text(encoding="utf-8").splitlines()):
-                if not line.strip():
-                    continue
-
-                try:
-                    c = mc.from_json(mc.Change, line)
-                except mc.ContractError as e:
-                    self.problem(_("Change log"), "%s:%d" % (path.name, i + 1), str(e))
-
-                    continue
-
-                if by is None or c.by == by:
-                    out.append(c)
-
-        return out
-
-    # undo changes, newest first: each record goes back to its before (a
-    # create is deleted). the undo is itself logged, as made by by.
+    # undo changes, newest first, in one group: each record goes back to
+    # its before (a create is removed). a change of a file from before the
+    # database puts its record back in the tables (history.py). the undo is
+    # itself in the history, as made by by.
     def revert(self, changes, by=None):
-        for c in sorted(changes, key=lambda c: c.time, reverse=True):
-            op = mc.ChangeOp.Name(c.op)
+        import trelby.history as history
 
-            if op == "CHANGE_OP_CREATE":
-                if (self.root / c.path).exists():
-                    self.deleteFile(c.path, by)
-            else:
-                self.writeText(c.path, c.before, by)
+        with self.database().group(by=by or self.owner):
+            for c in sorted(changes, key=_changeNumber, reverse=True):
+                now, wanted = history.rows(self, c)
+                self.replaceRows(now, wanted, by)
 
     # write film.json, with this program as its origin
     def saveIndex(self):
@@ -411,8 +397,8 @@ class Film:
         self.writeText(cf.FILM_FILE, mc.to_json(self.index))
 
     # a new record id of kind in space (default: this program's first
-    # space). the counter goes up and is saved before the id is returned, so
-    # a crash leaves a gap, never a reused id.
+    # space), from the database's counter: two programs never get the same
+    # one, and a number never comes back
     def newId(self, kind, space=None):
         if space is None:
             space = self.spaceOf(self.owner)
@@ -420,23 +406,7 @@ class Film:
             if space is None:
                 raise OwnerError(_("%s has no id space in this film.") % self.owner)
 
-        rel = cf.ids_file(space)
-
-        if (self.root / rel).exists():
-            counters = _read(self.root / rel, mc.IdCounters, FilmError)
-        elif space == cf.WRITER_SPACE:
-            raise FilmError(
-                _("%s is missing: new ids could repeat old ones.") % rel
-            )
-        else:
-            counters = mc.IdCounters()
-
-        n = counters.next.get(kind, 1)
-        rid = cf.record_id(kind, space, n)
-        counters.next[kind] = n + 1
-        self.writeText(rel, mc.to_json(counters))
-
-        return rid
+        return self.database().new_id(kind, space)
 
     # the first space owned by owner, or None
     def spaceOf(self, owner):
@@ -481,20 +451,34 @@ def problemsText(problems):
     return "\n".join(lines)
 
 
+# open the film's database as the writer (an agent's film: as the agents),
+# making it if new. a film marked as kept in its database whose file is
+# missing does not open: a new, empty one would hide its records.
+def _openDatabase(root, owner, new):
+    path = root / cf.WORKFLOW_FILE
+
+    if not new and not path.is_file():
+        raise FilmError(
+            _("%s is missing: this film keeps its records in it.") % path
+        )
+
+    program = "writer" if owner == cf.WRITER else "agents"
+
+    try:
+        return cdb.open(path, program=program)
+    except (errors.WrongSystem, errors.DatabaseTooNew, errors.DatabaseBusy) as e:
+        raise FilmError("%s: %s" % (path, e)) from None
+
+
 def _origin():
     from trelby import misc  # imports wx; only for the version
 
     return mc.FilmOrigin(program=PROGRAM, version=misc.version)
 
 
-# the record id at the top of a record's JSON text, or None
-def _recordId(text):
-    try:
-        rid = json.loads(text).get("id")
-    except (ValueError, AttributeError):
-        return None
-
-    return rid if isinstance(rid, str) and cf.RECORD_ID.fullmatch(rid) else None
+# a history change's place: its number (the database's change counter)
+def _changeNumber(c):
+    return int(c.id) if c.id.isdigit() else 0
 
 
 # read path as message cls, raising err (with the path) if it is missing or
