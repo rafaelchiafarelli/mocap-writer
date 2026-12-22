@@ -8,6 +8,7 @@ import mocap_contracts as mc
 
 import tests.u as u
 import trelby.film as film
+import trelby.sceneindex as sceneindex
 
 TOOL = Path(__file__).resolve().parent.parent / "tools" / "make_fixture_film.py"
 
@@ -23,14 +24,14 @@ def test_the_tool_builds_a_film_whose_index_matches_its_last_sync(tmp_path):
     tool.main(tmp_path / "film")
 
     root = tmp_path / "film"
-    index = root / "bible" / "scene-index.json"
-    scenes = [s.scene for s in mc.from_json(mc.SceneIndex, index.read_text()).scenes]
+    f = film.Film.open(root)
+    text = mc.to_json(sceneindex.read(f))
+    scenes = [s.scene for s in mc.from_json(mc.SceneIndex, text).scenes]
     changes = sorted((root / "bible" / "sync").glob("*-changes.json"))
 
     assert scenes == ["1", "2", "2.A", "3"]
     assert len(changes) == 2
     last = mc.from_json(mc.ChangeSet, changes[-1].read_text())
-    assert last.to_hash == hashlib.sha256(index.read_bytes()).hexdigest()
-    f = film.Film.open(root)
+    assert last.to_hash == hashlib.sha256(text.encode()).hexdigest()
     assert len(f.db.bible_entries.list()) == 8
     f.close()

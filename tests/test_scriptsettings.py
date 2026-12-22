@@ -98,21 +98,22 @@ def test_the_film_round_trip(tmp_path):
     assert g.problems == []
     assert sp2.cfg.fontSize == 10
     assert (tmp_path / "script.fountain").read_text() == before
-    assert [c.path for c in g.changes()] == ["settings/script-settings.json"]
+    assert [(h.table, h.key) for h in g.db.history.list()] == [("FilmDocument", "script-settings")]
 
 
-def test_an_invalid_record_is_a_problem_and_the_script_keeps_the_defaults(tmp_path):
+# the database refuses settings that break their record, so the film
+# never holds them (writer-storage/4)
+def test_an_invalid_record_is_never_stored(tmp_path):
     sp = load()
     f = film.Film.create(tmp_path, fountain.generate(sp).text)
-    (tmp_path / "settings").mkdir(exist_ok=True)
-    (tmp_path / "settings/script-settings.json").write_text("{}")
-    sp2 = load()
-    scriptsettings.loadFor(film.Film.open(tmp_path), sp2)
-    g = film.Film.open(tmp_path)
-    scriptsettings.loadFor(g, sp2)
 
-    assert [p.what for p in g.problems] == ["Script settings"]
-    assert sp2.cfg.fontSize == 12
+    with pytest.raises(mc.ContractError):
+        f.saveDocument("script-settings", "{}")
+
+    sp2 = load()
+    scriptsettings.loadFor(f, sp2)
+
+    assert f.document("script-settings") is None and sp2.cfg.fontSize == 12
 
 
 def test_no_record_keeps_the_defaults(tmp_path):

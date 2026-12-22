@@ -173,7 +173,7 @@ Baseline: Trelby 2.4.16.2 (`trelby/misc.py:21`) as forked into
   with a Front matter node; selected, it shows the film's front matter in
   a form under the tree (title page, then the overview, pitch and
   argument pages with their Include ticks), saved to
-  `settings/front-matter.json` as it is edited (`frontmatter.save`). In
+  the film's database as it is edited (`frontmatter.save`). In
   a film the title page is the front matter's (front-matter/title/1):
   every save of the film's script writes its Fountain title block from
   the record (Title, Subtitle, Episode, Credit, Author(s), Contact; none
@@ -419,12 +419,14 @@ Baseline: Trelby 2.4.16.2 (`trelby/misc.py:21`) as forked into
   new tab stays open, empty.
 - **Film** (file-format/layout/4): File → New film… picks a folder, makes
   it a film root (`film.Film.create`: `film.json` marked as kept in its
-  database, `ids/w.json`, the folder parts, `workflow.sqlite`) and saves
+  database, the folder parts, `workflow.sqlite`) and saves
   the current tab as its `script.fountain`
   (`MyFrame.OnNewFilm`, `trelby/trelbyframe.py:942`); File → Open film…
   picks a folder, opens `film.json` and the film's database
   (`film.Film.open`; a missing, newer or busy database, or one on the
-  other system's disk, gives the same message as a bad `film.json`),
+  other system's disk, gives the same message as a bad `film.json`, and
+  so does a film of an older writer kept in files, with the command that
+  converts it),
   shows the script
   part in its tab, applying the film's settings record when the tab is
   opened now (`loadFilmSettings`, `trelby/trelbyframe.py:1022`; an
@@ -538,7 +540,7 @@ Script → Sync to spec… (F5, toolbar) on a film's script
    replaced (from the database's history), edit makes it the creator's; a batch
    writes each item once (preprod-link/review/1).
    **Accept** (`sync.accept`) writes the run's index as `last-sync.json`
-   and as the agents' `<bible part>/scene-index.json`. A run not accepted
+   and stores the index in the film's database for the agents. A run not accepted
    can be repeated with the same changes. The sync files are built from
    the script and are not in the change log (`Film.derived`).
 

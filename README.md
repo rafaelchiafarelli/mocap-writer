@@ -49,17 +49,15 @@ written with the `mocap_contracts` package.
 <film-root>/
   film.json                      index: the parts, who owns each, id spaces
   script.fountain                the screenplay (Fountain 1.1)
-  settings/script-settings.json  page setup, element styles, title layout
-  settings/front-matter.json     title page, overview, pitch, argument
-  workflow.sqlite                the film's database: the bible, "not a prop" words, notes and shots
+  workflow.sqlite                the film's database: the bible, "not a prop" words, notes and
+                                 shots, the scene index, script settings (page setup, styles,
+                                 title layout), front matter, the id counters and the history
   bible/
     sets/ characters/ props/ wardrobe/
       <slug>/                    one bible item's folder: its photos, plans and child items
-    scene-index.json             the accepted scene index (for agents)
     sync/last-sync.json          the scene index of the last accepted sync
     sync/<time>-changes.json     one change set per Sync to spec
-  history/<yyyy-mm>.jsonl        change log: every record edit, before and after
-  ids/w.json                     the writer's id counters
+  history/<yyyy-mm>.jsonl        the change log from before the database
   source/<file>                  the original of an imported script
   backups/<time>-<reason>.zip    copies of the film's text files, the last 200
 ```
@@ -67,11 +65,9 @@ written with the `mocap_contracts` package.
 | File | Written when | Read by |
 |---|---|---|
 | `script.fountain` | Save | any Fountain tool; the agents |
-| `workflow.sqlite` (the bible, notes and shots) | bible panel edits, Find props / sets / characters, a review decision, annotations | the storyboarder; the agents (a copy, read only); the review view |
-| `bible/scene-index.json` | Sync to spec (F5), then **Accept** | the agents |
+| `workflow.sqlite` | bible panel edits, Find props / sets / characters, a review decision, annotations, settings and front matter (on save), the scene index (Sync to spec, then **Accept**) | the writer; the storyboarder; the agents (a copy, read only, `mocap_contracts.db.snapshot`) |
 | `bible/sync/<time>-changes.json` | every Sync to spec run, accepted or not | the agents |
-| `settings/` | edits in the editor | the editor |
-| `history/` | every write except the script, the sync files and the bible (its history is in `workflow.sqlite`) | Revert; reject in the review view reads the database's |
+| `history/` | nothing now: the changes from before the database | Revert |
 
 **What a reader can count on:**
 
@@ -100,7 +96,7 @@ written with the `mocap_contracts` package.
   `proposals-<code>` part, never writes into `bible/` directly.
 - **Fountain round trip:** open → save changes only what was edited;
   boneyard, sections and synopses are kept. In a film the title block is
-  written from `settings/front-matter.json`. Act breaks are
+  written from the film's front matter. Act breaks are
   `# Act name`, notes `[[…]]`, a Shot an upper-case line ending in two
   spaces (other Fountain tools read it as Action).
 

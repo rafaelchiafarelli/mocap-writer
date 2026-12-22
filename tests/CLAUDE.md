@@ -1,7 +1,7 @@
 # tests — pytest suite for the screenplay model, import and reports
 
 **Role:** Unit tests that run without a display: they build `Screenplay`
-objects directly and never create the wx GUI. 506 tests.
+objects directly and never create the wx GUI. 503 tests.
 **Entry points:** `docker/test.sh [pytest args]` (the Mocap Studio way: runs
 `python -m pytest` in the `mocap-writer` image, `docker/test.sh:10-12`).
 **Inputs → Outputs:** `tests/fixtures/*` → pass/fail.
@@ -34,7 +34,9 @@ objects directly and never create the wx GUI. 506 tests.
 - `test_validate.py` — `Screenplay._validate` catches each invariant
   violation; also loads the translations (`tests/test_validate.py:3-5`).
 - `test_film.py` — file-format/layout/1: a new film's `film.json`, ids
-  per kind and per space, ownership refusals, the invalid `film.json`
+  per kind and per space from the database's counters (no `ids/`),
+  ownership refusals, a film of an older writer in files (the
+  `film-v1` fixture) refused naming the converter, the invalid `film.json`
   fixtures of `mocap-contracts` (`fixtures/film-v1/invalid/`) refused
   naming their field, a film with parts deleted opening with its problems,
   `problemsText`, a new film's `front-matter` part not written yet and no
@@ -77,13 +79,15 @@ objects directly and never create the wx GUI. 506 tests.
   neutral script's index without a bible (speakers, a speaker named in
   Action, prop words, pages and lines); set, character and prop ids from
   the bible, unknown names kept as written; "not a prop" words left out;
-  the same script twice → the same file, not logged; an edit changes only
+  the same script twice → the same index in the database, not in the
+  history; an edit changes only
   its scene's hash.
 - `test_changeset.py` — preprod-link/contract/2: identical indexes →
   no change; a first sync → every scene added; one test per change type;
   a moved and edited scene reports both.
 - `test_sync.py` — preprod-link/sync/1: a first run reports every scene
-  added and writes only the change set; accept then run again → empty; a
+  added and writes only the change set; accept then run again → empty,
+  the index in the database; a
   run not accepted repeats the same changes; the sync files are not
   logged and the bible opens with no problem; sync/2's change lines and
   their grouping by scene, a set link named; sync/3: a renamed character
@@ -105,12 +109,12 @@ objects directly and never create the wx GUI. 506 tests.
   needs a display: checked through the real window (2026-10-31).
 - `test_fixture_film_tool.py` — `tools/make_fixture_film.py` builds a
   film whose scene index lists `1`, `2`, `2.A`, `3`, with two change sets,
-  the last one's `to_hash` matching the index, and eight bible items in
-  its database.
-- `test_frontmatter.py` — front-matter/record/1: a film without the file
-  has an empty front matter; save → load round trip, an unchanged save
-  writes nothing, the change log has the write; an invalid file is a
-  problem; an older film gets the part on first save; title/1: record →
+  the last one's `to_hash` matching the index read from its database,
+  and eight bible items there.
+- `test_frontmatter.py` — front-matter/record/1: a film without the
+  record has an empty front matter; save → load round trip, an unchanged
+  save writes nothing, the database's history has the write; the
+  database never stores an invalid one; title/1: record →
   block, block → record, a film opened with a block and no record keeps
   it, the save writes the block from the record; print/1: the overview
   page (cast, sets with children, acts with pages and scenes), the pitch
@@ -153,8 +157,8 @@ objects directly and never create the wx GUI. 506 tests.
   settings changed → record → reopened equal (title layout included); a
   title page edited elsewhere opens from Fountain with a problem; out of
   range refused; the film round trip with the script text unchanged and
-  the record in the change log; an invalid record or none keeps the
-  defaults. The menu path checked through the real window (2026-10-30).
+  the record in the database's history; an invalid record is never
+  stored, and none keeps the defaults. The menu path checked through the real window (2026-10-30).
 - `test_scenes_moves.py` — fountain-native/scenes/5: a cut-and-pasted
   scene found as moved on save, an edited one not, Renumber all composed
   with a move, undo takes the pending moves back, the bible records follow
