@@ -76,12 +76,7 @@ class Item:
 
 # the database table of a bible record
 def table(db, row):
-    return {
-        "BibleEntry": db.bible_entries,
-        "BibleStoryValue": db.bible_story,
-        "BibleLookValue": db.bible_looks,
-        "BibleSceneLink": db.bible_links,
-    }[row.DESCRIPTOR.name]
+    return getattr(db, film.TABLES[row.DESCRIPTOR.name])
 
 
 class Bible:
@@ -350,18 +345,8 @@ class Bible:
     # turn the records of each id in wanted into its records there ([]:
     # none), in one group; seen follows once it is saved
     def write(self, wanted, by):
-        db = self.database()
-
-        with db.group(by=self.who(by)):
-            for rid, rows in wanted.items():
-                old = self.seen.get(rid, [])
-
-                for kind in ("BibleEntry", "BibleStoryValue", "BibleLookValue", "BibleSceneLink"):
-                    a = [r for r in old if r.DESCRIPTOR.name == kind]
-                    b = [r for r in rows if r.DESCRIPTOR.name == kind]
-
-                    if a or b:
-                        table(db, (a or b)[0]).replace(a, b)
+        old = [r for rid in wanted for r in self.seen.get(rid, [])]
+        self.film.replaceRows(old, [r for rows in wanted.values() for r in rows], self.who(by))
 
         for rid, rows in wanted.items():
             if rows:
@@ -370,10 +355,7 @@ class Bible:
                 self.seen.pop(rid, None)
 
     def database(self):
-        if self.film.db is None:
-            raise film.FilmError(_("This film keeps its records in files: convert it first."))
-
-        return self.film.db
+        return self.film.database()
 
     def who(self, by):
         return by or self.film.owner

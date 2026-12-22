@@ -51,14 +51,13 @@ written with the `mocap_contracts` package.
   script.fountain                the screenplay (Fountain 1.1)
   settings/script-settings.json  page setup, element styles, title layout
   settings/front-matter.json     title page, overview, pitch, argument
-  workflow.sqlite                the film's database: the bible and "not a prop" words
+  workflow.sqlite                the film's database: the bible, "not a prop" words, notes and shots
   bible/
     sets/ characters/ props/ wardrobe/
       <slug>/                    one bible item's folder: its photos, plans and child items
     scene-index.json             the accepted scene index (for agents)
     sync/last-sync.json          the scene index of the last accepted sync
     sync/<time>-changes.json     one change set per Sync to spec
-  annotations/annotation-*.json  notes and shots, anchored by scene and quote
   history/<yyyy-mm>.jsonl        change log: every record edit, before and after
   ids/w.json                     the writer's id counters
   source/<file>                  the original of an imported script
@@ -68,10 +67,10 @@ written with the `mocap_contracts` package.
 | File | Written when | Read by |
 |---|---|---|
 | `script.fountain` | Save | any Fountain tool; the agents |
-| `workflow.sqlite` (the bible) | bible panel edits, Find props / sets / characters, a review decision | the storyboarder; the agents (a copy, read only); the review view |
+| `workflow.sqlite` (the bible, notes and shots) | bible panel edits, Find props / sets / characters, a review decision, annotations | the storyboarder; the agents (a copy, read only); the review view |
 | `bible/scene-index.json` | Sync to spec (F5), then **Accept** | the agents |
 | `bible/sync/<time>-changes.json` | every Sync to spec run, accepted or not | the agents |
-| `annotations/`, `settings/` | edits in the editor | the editor |
+| `settings/` | edits in the editor | the editor |
 | `history/` | every write except the script, the sync files and the bible (its history is in `workflow.sqlite`) | Revert; reject in the review view reads the database's |
 
 **What a reader can count on:**

@@ -1,7 +1,7 @@
 # tests — pytest suite for the screenplay model, import and reports
 
 **Role:** Unit tests that run without a display: they build `Screenplay`
-objects directly and never create the wx GUI. 504 tests.
+objects directly and never create the wx GUI. 506 tests.
 **Entry points:** `docker/test.sh [pytest args]` (the Mocap Studio way: runs
 `python -m pytest` in the `mocap-writer` image, `docker/test.sh:10-12`).
 **Inputs → Outputs:** `tests/fixtures/*` → pass/fail.
@@ -166,7 +166,10 @@ objects directly and never create the wx GUI. 504 tests.
   the quote deleted (to its element), the element deleted (to its scene),
   the script edited elsewhere (found again or unattached), a scene gone
   then its OMITTED heading, the `.fountain` never touched, flush, shot
-  numbers never reused, renamed scenes, the anchor of a selection. The
+  numbers never reused, renamed scenes, the anchor of a selection; in the
+  database (writer-storage/3): no files, the history by author, and a
+  shot whose order, pose and lens the storyboarder changed keeps them
+  when the writer saves its text and size. The
   menus, painting and save checked through the real window (2026-10-30).
 - `test_acts.py` — acts (story-structure/acts): the Act break is not in
   the PDF, the text after it moves up, the pagination still counts it,

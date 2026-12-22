@@ -208,3 +208,58 @@ def test_the_anchor_of_a_selection(tmp_path):
     sp.clearMark()
 
     assert annotations.anchorAt(sp) == ("1", 1, None, None)
+
+
+def shotValue(field, text, by="creator"):
+    f = mc.annotation.fields("shot")[field]
+
+    state = mc.ValueState.Value("VALUE_STATE_CREATOR_APPROVED")
+
+    return mc.BibleValue(field=field, text=text, state=state, source="decision",
+                         department=f.department, by=by)
+
+
+# writer-storage/3: what the storyboarder set on a shot's picture stays
+# when the writer saves the shot, and what each changed is kept
+def test_a_shot_changed_in_the_storyboarder_keeps_its_order_and_pose(tmp_path):
+    from mocap_contracts import db as cdb
+
+    an, sp = setup(tmp_path)
+    size = mc.annotation.fields("shot")["framing.size"].options
+    s = an.add("shot", "1", 1, text="Wide.")
+    s.values.append(shotValue("framing.size", size[0]))
+    s.values.append(shotValue("framing.characters", "character-w-1"))
+    an.save(s, "creator")
+
+    with cdb.open(tmp_path / mc.film.WORKFLOW_FILE, program="storyboarder") as db:
+        row = db.shot_pictures.read(s.id)
+        new = mc.ShotPicture()
+        new.CopyFrom(row)
+        new.order = 7
+        new.people[0].pose = "sitting"
+        new.lens_type = mc.annotation.fields("shot")["lens.type"].options[0]
+
+        with db.group(by="creator"):
+            db.shot_pictures.update(new, seen=row)
+
+    s.text = "Wide, slow."
+    s.values[0].text = size[1]
+    an.save(s, "creator")
+    an2 = annotations.Annotations(film.Film.open(tmp_path))
+    pic = an2.film.db.shot_pictures.read(s.id)
+
+    assert (pic.order, pic.people[0].pose) == (7, "sitting")
+    assert pic.framing_size == size[1] and pic.lens_type == new.lens_type
+    assert an2.records[s.id].text == "Wide, slow."
+
+
+def test_annotations_are_in_the_database_not_in_files(tmp_path):
+    an, sp = setup(tmp_path)
+    a = an.add("note", "1", text="Rain all through.")
+    s = an.add("shot", "2")
+
+    assert not list((tmp_path / "annotations").glob("*.json"))
+    assert [r.id for r in an.film.db.notes.list()] == [a.id]
+    assert [r.id for r in an.film.db.shot_marks.list()] == [s.id]
+    assert [(h.table, h.by) for h in an.film.db.history.list()] == [
+        ("ScriptNote", "creator"), ("ShotMark", "creator"), ("ShotPicture", "creator")]

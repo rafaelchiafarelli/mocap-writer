@@ -30,6 +30,22 @@ PROGRAM = "mocap-writer"
 # film.json's mark of a film whose records are in its database
 DATABASE = mc.FilmStorage.Value("FILM_STORAGE_DATABASE")
 
+# the writer's records in the database: message name -> Database attribute
+TABLES = {
+    "BibleEntry": "bible_entries",
+    "BibleStoryValue": "bible_story",
+    "BibleLookValue": "bible_looks",
+    "BibleSceneLink": "bible_links",
+    "FilmWords": "words",
+    "ScriptNote": "notes",
+    "ShotMark": "shot_marks",
+    "ShotPicture": "shot_pictures",
+    "ScriptScene": "scenes",
+    "ScriptState": "script_state",
+    "FilmDocument": "documents",
+    "FilmCounter": "counters",
+}
+
 # the parts of a new film (layout/1, "Default parts")
 DEFAULT_PARTS = (
     ("script", "script.fountain"),
@@ -164,6 +180,31 @@ class Film:
             f.writeText(f.part("script").path, scriptText)
 
         return f
+
+    # the database table of a record (a message of TABLES)
+    def table(self, row):
+        return getattr(self.database(), TABLES[row.DESCRIPTOR.name])
+
+    # the film's database; a film in files has none
+    def database(self):
+        if self.db is None:
+            raise FilmError(
+                _("This film keeps its records in files: convert it first "
+                  "(python -m mocap_contracts.film_convert <film> --do).")
+            )
+
+        return self.db
+
+    # turn the records old (as last read) into new, table by table, only
+    # what differs; inside the caller's group, or one of its own
+    def replaceRows(self, old, new, by=None):
+        with self.database().group(by=by or self.owner):
+            for kind in TABLES:
+                a = [r for r in old if r.DESCRIPTOR.name == kind]
+                b = [r for r in new if r.DESCRIPTOR.name == kind]
+
+                if a or b:
+                    self.table((a or b)[0]).replace(a, b)
 
     # close the database; the film is not used after this
     def close(self):
