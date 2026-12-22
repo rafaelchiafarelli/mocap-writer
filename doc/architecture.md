@@ -252,7 +252,8 @@ Parts:
 - **Keys and mouse** — `OnKeyChar` looks the key up in the keyboard
   commands (`ConfigGlobal.commands`); a plain character goes to
   `sp.addCharCmd`. A click goes through the view mode's `pos2linecol` to a
-  line and column; double and triple clicks are counted by `ClickCounter`.
+  line and column; double and triple clicks are counted by `ClickCounter`;
+  a double click on annotated text opens that annotation instead.
   Files: `trelby/trelbyctrl.py`, `trelby/clicks.py`, `trelby/util.py`.
   Hands commands to the model.
 - **Painting** — `OnPaint` asks the view mode (draft, layout, side by
@@ -461,8 +462,8 @@ Find props traced, from the menu to the files:
    scene: each run of capitalized words (`propwords.find_prop_words`) that
    is not a speaker, not a bible character and not marked "not a prop" is
    a link to a known prop, or a new prop with its scenes.
-3. The checklist shows known props ticked and new ones unticked; nothing
-   is written until OK.
+3. The checklist shows known and new props, all ticked (uncheck what is
+   not a prop); nothing is written until OK.
 4. For each new prop, `Bible.create` picks a free folder slug and, in
    one group of the film's database, takes the next `prop` number of the
    `w` space and adds the `BibleEntry` with its folder; the folder

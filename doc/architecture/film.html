@@ -12,7 +12,7 @@
 <ol class="trace read">
 <li><div>Bible panel → From script… → Find props calls <code>OnFindProps</code>.</div></li>
 <li><div><code>biblelinks.propPlan(b, sp)</code> reads the Action lines of every numbered scene: each run of capitalized words (<code>propwords.find_prop_words</code>) that is not a speaker, not a bible character and not marked "not a prop" is a link to a known prop, or a new prop with its scenes.</div></li>
-<li><div>The checklist shows known props ticked and new ones unticked; nothing is written until OK.</div></li>
+<li><div>The checklist shows known and new props, all ticked (uncheck what is not a prop); nothing is written until OK.</div></li>
 <li><div>For each new prop, <code>Bible.create</code> picks a free folder slug and, in one group of the film's database, takes the next <code>prop</code> number of the <code>w</code> space and adds the <code>BibleEntry</code> with its folder; the folder <code>bible/props/&lt;slug&gt;/</code> is made. <code>Bible.link</code> adds its scenes.</div></li>
 <li><div>Each write is one group: the database checks that the writer owns the tables and that nothing changed since it read the records, and tells each record's change in its history, as made by the creator.</div></li>
 <li><div>The props left unticked can be marked "not a prop": the <code>FilmWords</code> record <code>not-props</code>, also told in the history.</div></li>

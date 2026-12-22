@@ -28,6 +28,40 @@ class GlobalData:
         VIEWMODE_SIDE_BY_SIDE,
     ) = list(range(3))
 
+    # the window's state kept in the state file from one run to the next
+    @classmethod
+    def stateVars(cls):
+        v = mypickle.Vars()
+
+        v.addInt("posX", 0, "PositionX", -20, 9999)
+        v.addInt("posY", 0, "PositionY", -20, 9999)
+
+        # linux has bigger font by default so it needs a wider window
+        defaultW = 750
+        if misc.isUnix:
+            defaultW = 800
+
+        v.addInt("width", defaultW, "Width", 500, 9999)
+
+        v.addInt("height", 830, "Height", 300, 9999)
+        v.addInt(
+            "viewMode",
+            cls.VIEWMODE_DRAFT,
+            "ViewMode",
+            cls.VIEWMODE_DRAFT,
+            cls.VIEWMODE_SIDE_BY_SIDE,
+        )
+
+        v.addList("files", [], "Files", mypickle.StrUnicodeVar("", "", ""))
+
+        # View -> Show annotations, kept from one run to the next
+        # (real-use/snags/1)
+        v.addBool("showAnnotations", True, "ShowAnnotations")
+
+        v.makeDicts()
+
+        return v
+
     def __init__(self):
 
         self.confFilename = misc.confPath + "/default.conf"
@@ -46,30 +80,7 @@ class GlobalData:
         if opts.conf:
             self.confFilename = opts.conf
 
-        v = self.cvars = mypickle.Vars()
-
-        v.addInt("posX", 0, "PositionX", -20, 9999)
-        v.addInt("posY", 0, "PositionY", -20, 9999)
-
-        # linux has bigger font by default so it needs a wider window
-        defaultW = 750
-        if misc.isUnix:
-            defaultW = 800
-
-        v.addInt("width", defaultW, "Width", 500, 9999)
-
-        v.addInt("height", 830, "Height", 300, 9999)
-        v.addInt(
-            "viewMode",
-            self.VIEWMODE_DRAFT,
-            "ViewMode",
-            self.VIEWMODE_DRAFT,
-            self.VIEWMODE_SIDE_BY_SIDE,
-        )
-
-        v.addList("files", [], "Files", mypickle.StrUnicodeVar("", "", ""))
-
-        v.makeDicts()
+        v = self.cvars = self.stateVars()
         v.setDefaults(self)
 
         self.height = min(
