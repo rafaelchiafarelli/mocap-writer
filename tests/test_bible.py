@@ -1,4 +1,5 @@
-# film-bible/contract/2: the bible folders (trelby/bible.py)
+# film-bible/contract/2: the bible in the film's database, its folders on
+# disk (trelby/bible.py, film-database writer-storage/2)
 
 import json
 import os
@@ -11,6 +12,8 @@ import tests.u as u
 import trelby.bible as bible
 import trelby.film as film
 import mocap_contracts as mc
+from mocap_contracts import db as cdb
+from mocap_contracts import film_tables as ft
 
 CONTRACTS = Path(__file__).resolve().parents[1] / "third_party" / "mocap-contracts" / "fixtures" / "bible-v1"
 
@@ -25,6 +28,14 @@ def newBible(root):
 
 def reopen(b):
     return bible.Bible(film.Film.open(b.film.root))
+
+
+# write records straight into the film's database, as another program
+def put(root, *rows, program=None):
+    with cdb.open(Path(root) / mc.film.WORKFLOW_FILE, program=program) as db:
+        with db.group():
+            for r in rows:
+                bible.table(db, r).create(r) if r.DESCRIPTOR.name != "FilmWords" else db.words.create(r)
 
 
 # one value per map, of each kind the catalog has
@@ -82,7 +93,7 @@ def test_unknown_field_refused_not_stored(tmp_path):
     with pytest.raises(mc.ContractError, match="not a prop field"):
         b.save(cup)
 
-    assert "look.smell" not in (tmp_path / cup.rel).read_text()
+    assert list(reopen(b).get(cup.id).msg.values) == []
 
 
 def test_a_wrong_value_is_refused_and_the_item_kept(tmp_path):
@@ -95,12 +106,22 @@ def test_a_wrong_value_is_refused_and_the_item_kept(tmp_path):
     assert list(cup.msg.values) == []
 
 
-def test_rename_the_folder_and_the_id_still_resolves(tmp_path):
+def test_a_folder_renamed_by_hand_is_a_problem_that_relinks(tmp_path):
     b = newBible(tmp_path)
-    cup = b.create("prop", "Cup")
-    os.rename(tmp_path / cup.folder, tmp_path / "bible/props/renamed-by-hand")
+    room = b.create("set", "Room")
+    table = b.create("set", "Table", parent=room)
+    os.rename(tmp_path / room.folder, tmp_path / "bible/sets/renamed-by-hand")
+    c = reopen(b)
+    (p,) = c.film.problems
 
-    assert reopen(b).get(cup.id).folder == "bible/props/renamed-by-hand"
+    assert c.get(room.id).folder == "bible/sets/room"
+    assert (p.where, p.ref.kind) == ("bible/sets/room", "folder")
+
+    p.ref.apply("bible/sets/renamed-by-hand")
+    d = reopen(b)
+
+    assert d.film.problems == []
+    assert d.get(table.id).folder == "bible/sets/renamed-by-hand/table"
 
 
 def test_rename_moves_the_folder_and_keeps_the_id(tmp_path):
@@ -206,21 +227,59 @@ def test_links_and_scenes(tmp_path):
 
 def test_invalid_and_misplaced_items_are_problems(tmp_path):
     b = newBible(tmp_path)
-    (tmp_path / "bible/props/bad").mkdir(parents=True)
-    (tmp_path / "bible/props/bad/item.json").write_text("{}")
-    (tmp_path / "bible/props/set-here").mkdir()
-    shutil.copy(CONTRACTS / "sets/dining-room/item.json", tmp_path / "bible/props/set-here/item.json")
+    (tmp_path / "bible/props/cup").mkdir(parents=True)
+    cup = mc.BibleEntry(id="prop-w-1", name="Cup", folder="bible/props/cup")
+    orphan = mc.BibleEntry(id="set-w-2", name="Orphan", parent="set-w-9", folder="bible/sets/orphan")
+    a = mc.BibleEntry(id="set-w-3", name="A", parent="set-w-4", folder="bible/sets/a")
+    b_ = mc.BibleEntry(id="set-w-4", name="B", parent="set-w-3", folder="bible/sets/b")
+    loose = mc.BibleSceneLink(id="prop-w-7@1", item="prop-w-7", position=1, link=mc.BibleLink(scene="1"))
+    put(tmp_path, cup, orphan, a, b_, loose)
     c = reopen(b)
 
-    assert [p.where for p in c.film.problems] == [
-        "bible/props/bad/item.json", "bible/props/set-here/item.json"]
-    assert c.items == {}
+    assert [(p.where, p.why) for p in c.film.problems] == [
+        ("bible/sets/orphan", "its parent set-w-9 is not in the bible"),
+        ("bible/sets/a", "its parent set-w-4 could not be read"),
+        ("bible/sets/b", "its parent set-w-3 could not be read"),
+        ("prop-w-7", "it has values or scenes but is not in the bible"),
+    ]
+    assert sorted(c.items) == ["prop-w-1"]
+
+
+def test_a_film_in_files_has_no_bible(tmp_path):
+    f = film.Film.create(tmp_path, "")
+    f.close()
+    index = mc.from_json(mc.Film, (tmp_path / "film.json").read_text())
+    index.ClearField("storage")
+    (tmp_path / "film.json").write_text(mc.to_json(index))
+    c = bible.Bible(film.Film.open(tmp_path))
+
+    assert c.film.db is None and c.items == {}
+    assert "convert it" in c.film.problems[0].why
+
+    with pytest.raises(film.FilmError):
+        c.create("prop", "Cup")
+
+
+def test_a_missing_database_does_not_open(tmp_path):
+    film.Film.create(tmp_path, "").close()
+    (tmp_path / mc.film.WORKFLOW_FILE).unlink()
+
+    with pytest.raises(film.FilmError, match="missing"):
+        film.Film.open(tmp_path)
 
 
 def test_the_contracts_fixture_reads(tmp_path):
     b = newBible(tmp_path)
     shutil.rmtree(tmp_path / "bible")
     shutil.copytree(CONTRACTS, tmp_path / "bible", ignore=shutil.ignore_patterns("invalid"))
+    rows = [mc.FilmWords(id=ft.NOT_PROPS, words=mc.from_json(
+        mc.NotProps, (CONTRACTS / "not-props.json").read_text()).words)]
+
+    for path in sorted((tmp_path / "bible").rglob("item.json")):
+        item = mc.from_json(mc.BibleItem, path.read_text())
+        rows += ft.split_item(item, path.parent.relative_to(tmp_path).as_posix())
+
+    put(tmp_path, *rows)
     c = reopen(b)
 
     assert sorted(c.items) == ["character-w-1", "prop-pcp-1", "set-w-1", "set-w-3", "wardrobe-w-1"]
@@ -228,11 +287,69 @@ def test_the_contracts_fixture_reads(tmp_path):
     assert [p.where for p in c.film.problems] == ["bible/sets/dining-room/plans/floor.png"]
 
 
-def test_writes_are_logged(tmp_path):
+def test_writes_are_told_in_the_database_history(tmp_path):
     b = newBible(tmp_path)
-    b.create("prop", "Cup")
+    cup = b.create("prop", "Cup")
+    b.setValues(cup, "look.color", ["red"], "creator-approved", "decision", "creator")
+    told = [(h.table, h.key, h.by) for h in b.film.db.history.list()]
 
-    assert [c.record for c in b.film.changes()] == ["prop-w-1"]
+    assert told == [("BibleEntry", "prop-w-1", "writer"),
+                    ("BibleLookValue", "prop-w-1:look.color", "creator")]
+    assert b.film.changes() == []
+
+
+def test_a_record_changed_by_the_storyboarder_is_not_overwritten(tmp_path):
+    b = newBible(tmp_path)
+    cup = b.create("prop", "Cup")
+    b.setValues(cup, "look.color", ["red"], "creator-approved", "decision", "creator")
+
+    with cdb.open(tmp_path / mc.film.WORKFLOW_FILE, program="storyboarder") as db:
+        (row,) = db.bible_looks.list()
+        new = mc.BibleLookValue()
+        new.CopyFrom(row)
+        new.value.text = "green"
+
+        with db.group(by="creator"):
+            db.bible_looks.update(new, seen=row)
+
+    with pytest.raises(mc.errors.StaleRecord):
+        b.setValues(cup, "look.color", ["blue"], "creator-approved", "decision", "creator")
+
+    assert [v.text for v in reopen(b).get(cup.id).msg.values] == ["green"]
+
+
+# the done-when of writer-storage/2: a film edited in the writer exports
+# back to the files the old writer wrote (one item.json per item, in its
+# folder, and not-props.json)
+def test_an_edited_film_exports_to_the_old_writers_files(tmp_path):
+    b = newBible(tmp_path / "film")
+    room = b.create("set", "Room")
+    table = b.create("set", "Table", parent=room)
+    coat = b.create("wardrobe", "Coat")
+    ana = b.create("character", "Ana")
+    cup = b.create("prop", "Cup")
+    (tmp_path / "plan.png").write_bytes(b"png")
+    b.setValues(room, "size.floor_plan", [b.addFile(room, tmp_path / "plan.png", "plans")],
+                "creator-approved", "decision", "creator")
+    b.setValues(ana, "inner_life.traits", ["calm", "proud"], "script-stated", "1", "writer")
+    b.setValues(coat, "hair_makeup.hair", ["wet"], "script-stated", "2", "writer", scene="2")
+    b.link(coat, "1", ana.id)
+    b.rename(room, "Dining Room")
+    b.move(table, None)
+    b.delete(cup)
+    b.notProps.append("TV")
+    b.saveNotProps()
+    c = reopen(b)
+    problems = c.film.db.export(tmp_path / "out")
+    want = {it.rel: mc.to_json(it.msg) for it in c.items.values()}
+    want["bible/" + mc.bible.NOT_PROPS_FILE] = mc.to_json(mc.NotProps(words=["TV"]))
+    got = {p.relative_to(tmp_path / "out").as_posix(): p.read_text()
+           for p in (tmp_path / "out" / "bible").rglob("*.json")}
+
+    assert problems == [] and got == want
+    assert sorted(want) == ["bible/characters/ana/item.json", "bible/not-props.json",
+                            "bible/sets/dining-room/item.json", "bible/sets/table/item.json",
+                            "bible/wardrobe/coat/item.json"]
 
 
 def test_not_props(tmp_path):

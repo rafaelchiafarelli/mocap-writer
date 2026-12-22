@@ -51,10 +51,10 @@ written with the `mocap_contracts` package.
   script.fountain                the screenplay (Fountain 1.1)
   settings/script-settings.json  page setup, element styles, title layout
   settings/front-matter.json     title page, overview, pitch, argument
+  workflow.sqlite                the film's database: the bible and "not a prop" words
   bible/
     sets/ characters/ props/ wardrobe/
-      <slug>/item.json           one bible item; photos and child items beside it
-    not-props.json               capitalized words marked "not a prop"
+      <slug>/                    one bible item's folder: its photos, plans and child items
     scene-index.json             the accepted scene index (for agents)
     sync/last-sync.json          the scene index of the last accepted sync
     sync/<time>-changes.json     one change set per Sync to spec
@@ -68,11 +68,11 @@ written with the `mocap_contracts` package.
 | File | Written when | Read by |
 |---|---|---|
 | `script.fountain` | Save | any Fountain tool; the agents |
-| `bible/**/item.json` | bible panel edits, Find props / sets / characters, a review decision | the agents; the review view |
+| `workflow.sqlite` (the bible) | bible panel edits, Find props / sets / characters, a review decision | the storyboarder; the agents (a copy, read only); the review view |
 | `bible/scene-index.json` | Sync to spec (F5), then **Accept** | the agents |
 | `bible/sync/<time>-changes.json` | every Sync to spec run, accepted or not | the agents |
 | `annotations/`, `settings/` | edits in the editor | the editor |
-| `history/` | every write except the script and the sync files | Revert; reject in the review view |
+| `history/` | every write except the script, the sync files and the bible (its history is in `workflow.sqlite`) | Revert; reject in the review view reads the database's |
 
 **What a reader can count on:**
 

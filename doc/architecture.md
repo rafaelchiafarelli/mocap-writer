@@ -74,7 +74,9 @@ Parts:
   annotations, the change log, the scene index and sync files. Files:
   `trelby/bible.py`, `trelby/scriptsettings.py`, `trelby/frontmatter.py`,
   `trelby/annotations.py`, `trelby/sceneindex.py`, `trelby/sync.py`. Hands
-  JSON files in the film root, read and written through mocap-contracts.
+  records read and written through mocap-contracts: the bible's in the
+  film's database (`workflow.sqlite`), the others still JSON files in the
+  film root (film-database writer-storage, until its task 4).
 - **Bible panel** — left of the script: the front matter node, a tree per
   map, the selected item's form generated from the field catalog, the From
   script commands and This scene. Files: `trelby/biblepanel.py`,
@@ -107,8 +109,9 @@ Check yourself:
   only dialogs and painting need the real window.
 - *Where does the script's text live, and where do its sets and
   characters live?* The text lives in `script.fountain` (the film's
-  `script` part). The sets, characters, props and wardrobe live as
-  `item.json` folders under `bible/`. The script never holds record data:
+  `script` part). The sets, characters, props and wardrobe live in the
+  film's database, `workflow.sqlite`, each with a folder under `bible/`
+  for its photos and plans. The script never holds record data:
   records point to scenes by their permanent number.
 - *Why does the writer read its own records through mocap-contracts
   instead of plain JSON?* So the writer and the pre-production agents
@@ -392,21 +395,30 @@ Parts:
   every record module; owners to `checkWrite`.
 - **Ids** — a record id is `<kind>-<space>-<n>`, like `prop-w-3`.
   `ids/w.json` holds the writer's counters; `newId` saves the counter
-  before it returns the id, so an id is never given twice. File:
+  before it returns the id, so an id is never given twice; a bible item's
+  id comes from the database's counter of the same space instead. File:
   `trelby/film.py`. Hands ids to new bible items and annotations.
-- **Bible** — `bible/<map>/<slug>/item.json`, child items nested in their
-  parent's folder, photos and plans beside them. Values carry a state
+- **Bible** — in the film's database, `workflow.sqlite` (a film whose
+  `film.json` says so opens it as `film.db`, as the writer; the
+  storyboarder opens the same file): `BibleEntry` (with the item's
+  folder), its story and look values and scene links. Each write is one
+  group, passing the records as last read, so it never overwrites another
+  program's change (`StaleRecord`). The item's folder
+  `bible/<map>/<slug>/`, child items nested in their parent's, holds its
+  photos and plans. Values carry a state
   (`script-stated`, `creator-approved`, `proposal`, `tbd`), a source and
   an author; fields come from the approved catalog. Files:
-  `trelby/bible.py`, `trelby/bibleedit.py`,
+  `trelby/bible.py`, `trelby/film.py`, `trelby/bibleedit.py`,
   `mocap_contracts/catalog/bible-v1.json`. Hands items and their scene
   links to the panel, the scene index and the review view.
 - **Change log** — every text write to a part other than the script and
   the history appends a line to `history/<yyyy-mm>.jsonl` with the text
   before and after. Files built from the script (scene index, sync) are
-  not logged. Files: `trelby/film.py`, `schema/Include/change.harpia`.
-  Hands the history to `revert` and to the review view's reject, which
-  puts back the value a proposal replaced.
+  not logged. The bible's changes are told in the database's history
+  instead (`RecordChange`, one per record). Files: `trelby/film.py`,
+  `schema/Include/change.harpia`. Hands the history to `revert`; the
+  review view's reject reads the database's to put back the value a
+  proposal replaced.
 - **Missing files** — a missing part or file is a `Problem` with a relink
   reference; `RelinkDlg` lets the creator search for it, and a found move
   is offered for the other missing files. A problem with nothing to search
@@ -442,19 +454,20 @@ Find props traced, from the menu to the files:
    a link to a known prop, or a new prop with its scenes.
 3. The checklist shows known props ticked and new ones unticked; nothing
    is written until OK.
-4. For each new prop, `Bible.create` asks `film.newId("prop")`, which
-   writes `ids/w.json` first, picks a free folder slug and writes
-   `bible/props/<slug>/item.json`; `Bible.link` adds its scenes.
-5. Each write goes through `Film.writeText`: ownership checked, written
-   atomically through a temp file, and one line appended to
-   `history/2026-10.jsonl`.
-6. The props left unticked can be marked "not a prop":
-   `bible/not-props.json`, also logged.
+4. For each new prop, `Bible.create` picks a free folder slug and, in
+   one group of the film's database, takes the next `prop` number of the
+   `w` space and adds the `BibleEntry` with its folder; the folder
+   `bible/props/<slug>/` is made. `Bible.link` adds its scenes.
+5. Each write is one group: the database checks that the writer owns the
+   tables and that nothing changed since it read the records, and tells
+   each record's change in its history, as made by the creator.
+6. The props left unticked can be marked "not a prop": the `FilmWords`
+   record `not-props`, also told in the history.
 
 Check yourself:
 
-- *An agent writes a proposal. Can it write into `bible/` directly?* Not
-  through the writer's checks: `bible/` is owned by the writer. An agent
+- *An agent writes a proposal. Can it write into the bible directly?* Not
+  through the writer's checks: the bible's tables are the writer's. An agent
   gets its own id space and a `proposals-<code>` part (`Film.addSpace`).
   How agents deliver proposals is still an open decision in mocap-preprod.
 - *A photo of a set was moved outside the program. What happens on Open

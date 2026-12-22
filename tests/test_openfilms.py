@@ -38,6 +38,7 @@ def test_opening_a_film_again_replaces_it(tmp_path):
     assert again is not a
     assert films.at(tmp_path / "a") is again
     assert len(films.films) == 2
+    assert a.film.db is None and again.film.db is not None  # the old one's database closed
 
 
 class FakeCtrl:

@@ -1,7 +1,7 @@
 # tests — pytest suite for the screenplay model, import and reports
 
 **Role:** Unit tests that run without a display: they build `Screenplay`
-objects directly and never create the wx GUI. 500 tests.
+objects directly and never create the wx GUI. 504 tests.
 **Entry points:** `docker/test.sh [pytest args]` (the Mocap Studio way: runs
 `python -m pytest` in the `mocap-writer` image, `docker/test.sh:10-12`).
 **Inputs → Outputs:** `tests/fixtures/*` → pass/fail.
@@ -14,7 +14,9 @@ objects directly and never create the wx GUI. 500 tests.
   the `.sconf` of the same name, `tests/u.py:45`), `withOldEnding(sp)`
   (puts back the ending `test.trelby` had and Fountain cannot hold: "Very."
   as its own dialogue, two empty Actions, "Very"; `tests/u.py:69`),
-  `loadString(s)` (Fountain text), `fixtureFilePath` (`tests/u.py:36`).
+  `loadString(s)` (Fountain text), `fixtureFilePath` (`tests/u.py:36`),
+  `writes(b)` (a list of the bible's writes from then on, one per group,
+  `tests/u.py:85`).
 - `__init__.py` — empty; makes `tests.u` importable.
 - Editing commands on `tests/fixtures/test.fountain`:
   - `test_addchar.py` — typing a space / non-breaking space at the end of
@@ -50,12 +52,18 @@ objects directly and never create the wx GUI. 500 tests.
   each log one `Change` line, an unchanged write none, bookkeeping and the
   script none; revert of one author's changes, logged; a broken line is a
   problem.
-- `test_bible.py` — film-bible/contract/2: round trip per map, child
-  items, unknown field and wrong values refused, an item found by id after
-  its folder was renamed by hand, rename / move / delete, slug clashes,
-  files copied in and a missing one relinked, approving a proposal,
-  links, invalid and misplaced items as problems, the `mocap-contracts`
-  `bible-v1` fixture, the change log. The bible panel needs a display:
+- `test_bible.py` — film-bible/contract/2 in the film's database
+  (film-database writer-storage/2): round trip per map, child items,
+  unknown field and wrong values refused, a folder renamed by hand as a
+  problem that relinks (children follow), rename / move / delete, slug
+  clashes, files copied in and a missing one relinked, approving a
+  proposal, links, orphan / looping / loose records as problems, a film
+  in files has no bible, a missing database does not open, the
+  `mocap-contracts` `bible-v1` fixture put in the database, the
+  database's history with its authors, a look value the storyboarder
+  changed is not overwritten (`StaleRecord`), and an edited film that
+  exports back to the old writer's `item.json` and `not-props.json`.
+  `put` writes records straight into the database, as another program. The bible panel needs a display:
   checked through the real window (tree, New, Rename, move, View → Bible,
   2026-10-28).
 - `test_bibleedit.py` — film-bible/maps/1-4: every catalog field of each
@@ -97,7 +105,8 @@ objects directly and never create the wx GUI. 500 tests.
   needs a display: checked through the real window (2026-10-31).
 - `test_fixture_film_tool.py` — `tools/make_fixture_film.py` builds a
   film whose scene index lists `1`, `2`, `2.A`, `3`, with two change sets,
-  the last one's `to_hash` matching the index, and eight bible items.
+  the last one's `to_hash` matching the index, and eight bible items in
+  its database.
 - `test_frontmatter.py` — front-matter/record/1: a film without the file
   has an empty front matter; save → load round trip, an unchanged save
   writes nothing, the change log has the write; an invalid file is a
@@ -281,7 +290,7 @@ objects directly and never create the wx GUI. 500 tests.
   stays untitled and modified; an unreadable one changes nothing; other
   formats are picked by their extension in any case.
 - `test_openfilms.py` — bugs/editor/20: two films open, each script
-  finds its own film, a root opened again replaced; tab switches (fake
+  finds its own film, a root opened again replaced (its database closed); tab switches (fake
   frame) show each tab's film, bible and annotations, and a script of no
   film none; a save of a tab that is not the current one renames its own
   film's records only. The real window checked with copies of two films
