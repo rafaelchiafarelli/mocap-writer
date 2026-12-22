@@ -463,7 +463,8 @@ Baseline: Trelby 2.4.16.2 (`trelby/misc.py:21`) as forked into
   (Ctrl+Shift+A) anchors a new annotation to the selection's text inside
   one element, or to the cursor's whole element, in a numbered scene; its
   kind, text and the kind's fields are asked (`AnnotationDlg`), and the
-  record is written to `annotations/<id>.json` at once; nothing is written
+  record is written to the film's database at once (a `ScriptNote`, or a
+  shot's `ShotMark` and `ShotPicture`); nothing is written
   in the `.fountain`. View → Show annotations (Ctrl+Shift+N) tints the
   annotated text, marks the margin where each one starts, and shows its
   text when the pointer is over it (`MyCtrl.annotationMarks`,

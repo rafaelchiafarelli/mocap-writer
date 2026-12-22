@@ -428,7 +428,8 @@ Parts:
   Hands new paths back to `film.json` or the item.
 - **Other parts** — `settings/script-settings.json` (page setup, styles,
   title layout), `settings/front-matter.json` (title page, overview,
-  pitch, argument), `annotations/` (notes anchored by scene and quote),
+  pitch, argument), the annotations (notes and shots anchored by scene
+  and quote, in the film's database: `ScriptNote`, `ShotMark`, `ShotPicture`),
   `bible/scene-index.json` and `bible/sync/`, `source/` (the original of
   an imported script). Files: `trelby/scriptsettings.py`,
   `trelby/frontmatter.py`, `trelby/annotations.py`, `trelby/sync.py`,

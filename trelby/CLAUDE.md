@@ -117,27 +117,36 @@ Model and file format
   rule of 2026-10-25). The editor underlines them in Action lines;
   `biblelinks.propPlan` makes prop records from them. No wx.
 - `annotations.py` — the script's annotations (fountain-native/notes/1),
-  no wx: records in the film's `annotations/` part, never in the Fountain
-  text. `sceneElements(sp)` → per scene number its `Element`s (lines and
-  their text joined as Fountain joins them, `trelby/annotations.py:74`);
+  no wx: records in the film's database (film-database writer-storage/3),
+  never in the Fountain text: a note is a `ScriptNote`, a shot a
+  `ShotMark` and the catalog columns of its `ShotPicture`, joined with
+  `film_tables.join_annotation` (`load`, `trelby/annotations.py:250`).
+  Every write is one group (`write`, `trelby/annotations.py:321`); a
+  shot's picture is merged onto the database's as it is then
+  (`mergePicture`, `trelby/annotations.py:59`): the columns the writer
+  changed since it read the picture win, the others stay, and what only
+  the storyboard sets (order, side, subject, light state, the people's
+  pose, emotion and variation) is never the writer's. `sceneElements(sp)` → per scene number its `Element`s (lines and
+  their text joined as Fountain joins them, `trelby/annotations.py:128`);
   `Annotations(film)` loads them (an invalid one is a film problem); `add`
-  (a shot gets the next number of its scene from
-  `annotations/shot-counters.json`, saved first,
-  `trelby/annotations.py:221-270`); `resolve(sp, editing)` → `{id:
-  Place(spans, line, attached, why)}` (`trelby/annotations.py:283`): the
+  (the id from the database's counter of the film's space and a shot's
+  number from its scene's counter, `db.new_shot_number`, in the record's
+  group, `trelby/annotations.py:281-353`); `resolve(sp, editing)` → `{id:
+  Place(spans, line, attached, why)}` (`trelby/annotations.py:367`): the
   quote in its element, else anywhere in its scene, else (editing) the
   closest text in its element (`difflib`, ratio 0.6); a quote gone moves
   the annotation to its whole element, an element gone (found by its last
   text, or by its index while the scene's element count is unchanged,
-  `followElement`, `trelby/annotations.py:374`) to its scene; a scene gone
+  `followElement`, `trelby/annotations.py:458`) to its scene; a scene gone
   leaves it unattached on its number until the save writes the `OMITTED`
   heading; with `editing=False` (just opened) a quote not found is listed
-  as unattached instead of moved (`trelby/annotations.py:293-371`); the
-  anchors that moved are written by `flush` (`trelby/annotations.py:273`);
-  `move` re-attaches, `delete`, `renameScenes` (scenes/5, the shot
-  counters too, `trelby/annotations.py:437`), `describe`; `anchorAt(sp)`
+  as unattached instead of moved (`trelby/annotations.py:377-455`); the
+  anchors that moved are written by `flush` (`trelby/annotations.py:356`);
+  `move` re-attaches, `delete` (the mark and its picture),
+  `renameScenes` (scenes/5, the anchors and the scenes' shot counters in
+  one group, `trelby/annotations.py:522`), `describe`; `anchorAt(sp)`
   → the anchor of a selection inside one element, else of the cursor's
-  whole element (`trelby/annotations.py:491`).
+  whole element (`trelby/annotations.py:574`).
 - `annotationdlg.py` — `AnnotationDlg` (`trelby/annotationdlg.py:18`):
   kind (fixed once made), text, and the kind's catalog fields generated
   from `mocap_contracts.annotation` (links by item name; file fields shown,
@@ -156,45 +165,45 @@ Model and file format
   `loadFor(film, sp)` (an invalid record is a film problem and the script
   keeps the defaults, `trelby/scriptsettings.py:318-346`).
 - `film.py` — a film root (file-format/layout/1), no wx except the
-  version in `_origin` (`trelby/film.py:528`): `Film.open(root, owner)`
+  version in `_origin` (`trelby/film.py:569`): `Film.open(root, owner)`
   reads `film.json` through `mocap_contracts` and lists what is missing or
   invalid as `Problem(what, where, why)` in `film.problems`
-  (`trelby/film.py:93`); only a missing or invalid `film.json` raises
+  (`trelby/film.py:109`); only a missing or invalid `film.json` raises
   `FilmError`, naming the path and the broken field. `Film.create(root,
   scriptText)` writes `film.json` with `DEFAULT_PARTS` (`script`,
   `settings`, `front-matter` — `settings/front-matter.json`, front-matter
   contract/1 —, `bible`, `annotations`, `history`), the `w` space,
   `ids/w.json`, the folder parts and the film's database, `film.json`
-  marked as kept in it (`storage` `DATABASE`, `trelby/film.py:139`).
+  marked as kept in it (`storage` `DATABASE`, `trelby/film.py:155`).
   A film so marked opens its `workflow.sqlite` into `film.db`, as the
   writer (an agent's film: as the agents); a missing file, one on the
   other system's disk, a newer one or a busy one is a `FilmError`
-  (`_openDatabase`, `trelby/film.py:512`); `close()` closes it
-  (`trelby/film.py:169`). Only the bible is in it so far
+  (`_openDatabase`, `trelby/film.py:553`); `close()` closes it
+  (`trelby/film.py:210`). Only the bible is in it so far
   (film-database writer-storage/2); a film not marked has `db` None.
   `partOf` / `ownerOf` (prefix by segment, `film.json` → writer,
-  `ids/<code>.json` → its space's owner, `trelby/film.py:240-270`);
+  `ids/<code>.json` → its space's owner, `trelby/film.py:281-311`);
   `writeText` (atomic, through a temp file) and `deleteFile` refuse with
   `OwnerError` a path this program does not own (`checkWrite`,
-  `trelby/film.py:276`). Every `writeText` / `deleteFile` of a text
+  `trelby/film.py:317`). Every `writeText` / `deleteFile` of a text
   record in a part other than the script and the history appends a
   `Change` (time, `by`, path, record id, op, before, after) to
   `history/<yyyy-mm>.jsonl` when this program owns the history
-  (file-format/layout/5, `logs` / `log`, `trelby/film.py:332-394`), except
+  (file-format/layout/5, `logs` / `log`, `trelby/film.py:373-435`), except
   the files built from the script (`derived`: the bible part's
-  `scene-index.json` and `sync/`, `trelby/film.py:346`); an
+  `scene-index.json` and `sync/`, `trelby/film.py:387`); an
   unchanged write logs nothing; `changes(by)` reads the log, oldest
-  first (`trelby/film.py:397`); `revert(changes, by)` puts records back,
-  newest first, and is itself logged (`trelby/film.py:423`).
+  first (`trelby/film.py:438`); `revert(changes, by)` puts records back,
+  newest first, and is itself logged (`trelby/film.py:464`).
   `newId(kind, space)` saves the counter before it
-  returns the id (`trelby/film.py:441`); `addSpace(code, owner, path)`
+  returns the id (`trelby/film.py:482`); `addSpace(code, owner, path)`
   adds an agent's space and its `proposals-<code>` part, checked by the
-  contract before anything is written (`trelby/film.py:476`);
-  `problemsText(problems)`, the problems as text (`trelby/film.py:500`);
+  contract before anything is written (`trelby/film.py:517`);
+  `problemsText(problems)`, the problems as text (`trelby/film.py:541`);
   a missing part's `Problem` carries a `relink.Ref` (`partRef`,
-  `trelby/film.py:178`) whose `apply` saves the new path in `film.json`
-  (`setPartPath`, `trelby/film.py:199`); `addPart(name, rel)` adds a
-  part, checked by the contract, its folder made (`trelby/film.py:213`).
+  `trelby/film.py:219`) whose `apply` saves the new path in `film.json`
+  (`setPartPath`, `trelby/film.py:240`); `addPart(name, rel)` adds a
+  part, checked by the contract, its folder made (`trelby/film.py:254`).
 - `sceneindex.py` — the scene index for the mocap-preprod agents
   (preprod-link/contract/1), no wx: `build(sp, b)` → a
   `mocap_contracts.SceneIndex` (`trelby/sceneindex.py:165`): the script's
@@ -329,42 +338,42 @@ Model and file format
   `BibleStoryValue` / `BibleLookValue` rows and `BibleSceneLink` rows,
   joined with `film_tables.join_item`, parents before children; the
   `FilmWords` `not-props` record is `notProps` (`load`,
-  `trelby/bible.py:110`). An entry whose records break the contract, whose
+  `trelby/bible.py:105`). An entry whose records break the contract, whose
   parent is missing, of another map or unreadable (a loop), and rows of an
   item with no entry are film problems (`loadEntry`,
-  `trelby/bible.py:186`); a film without a database has an empty bible and
+  `trelby/bible.py:181`); a film without a database has an empty bible and
   one problem that names the converter. An item's folder that is not on
   disk is a problem with a `relink.Ref` of kind `folder` (`checkFolder`,
-  `trelby/bible.py:223`; its `apply` is `setFolder`, which rewrites that
-  folder in its records and its children's, `trelby/bible.py:459`); a file
+  `trelby/bible.py:218`; its `apply` is `setFolder`, which rewrites that
+  folder in its records and its children's, `trelby/bible.py:441`); a file
   value that points at nothing is a problem with a `relink.Ref`
-  (`checkFiles`, `trelby/bible.py:248`).
+  (`checkFiles`, `trelby/bible.py:243`).
   `Item(msg, folder)`; items by id (`get`), `children(map, parentId)` by
   name; `create` (id from the database's counter of the film's space, in
   the same group as the item, so a refused item gives the number back;
   folder `freeSlug`: the ASCII slug, `-2`, `-3` on a clash with a folder
   on disk or another item's, never a file folder name inside an item;
-  the folder is made, `trelby/bible.py:296-343`). Every write is
+  the folder is made, `trelby/bible.py:291-338`). Every write is
   `write(wanted, by)`: one group that turns each item's records as last
   read or written (`seen`) into the wanted ones with `Table.replace`,
   only what differs, told in the database's history as made by `by` (or
   the film's owner); a record another program changed since raises
-  `StaleRecord` and nothing is saved (`trelby/bible.py:352`). `save`
-  checks the item with the contract first (`trelby/bible.py:346`).
+  `StaleRecord` and nothing is saved (`trelby/bible.py:347`). `save`
+  checks the item with the contract first (`trelby/bible.py:341`).
   `rename` and `move` keep the id and move the folder on disk, then save
   the records of the item and of every item inside it in one group; if
-  that fails the folder goes back (`moveFolder`, `trelby/bible.py:426`);
+  that fails the folder goes back (`moveFolder`, `trelby/bible.py:408`);
   `delete` removes the item and its children in one group, then its
-  folder (`trelby/bible.py:478`); `addFile`
+  folder (`trelby/bible.py:460`); `addFile`
   copies a file into the item's `photos/`, `plans/`... and returns its
-  path relative to the item (`trelby/bible.py:492`); `setValues(item,
+  path relative to the item (`trelby/bible.py:474`); `setValues(item,
   field, values, state, source, by, scene, ...)` replaces a field's values
   for a scene key, the department from the catalog, and puts the item back
-  if the contract refuses it (`trelby/bible.py:523`); `approve` changes a
+  if the contract refuses it (`trelby/bible.py:505`); `approve` changes a
   value's state only; `link` / `unlink` scenes (wardrobe: with the
   character); `scenes(item)`; `renameScenes(moves)` (links and per-scene
-  values, all at once, in one group, by `writer`, `trelby/bible.py:618`); `notProps` and
-  `saveNotProps` (the `FilmWords` record, `trelby/bible.py:645`).
+  values, all at once, in one group, by `writer`, `trelby/bible.py:600`); `notProps` and
+  `saveNotProps` (the `FilmWords` record, `trelby/bible.py:627`).
 - `bibleedit.py` — what the bible form edits (film-bible/maps), no wx:
   `groups(map)` → `Group`s of catalog `Field`s in catalog order
   (`trelby/bibleedit.py:48`); `text` (a field's values as text: a list
@@ -822,21 +831,21 @@ Data and folders
   (e.g. `trelby/trelbyctrl.py:1`).
 - A missing file part other than the script (the settings record, the
   front matter) is not
-  a problem on open: it was not written yet (`trelby/film.py:102-106`).
+  a problem on open: it was not written yet (`trelby/film.py:118-122`).
   Missing folder parts, the script and the writer's `ids/w.json` are; with
   `ids/w.json` lost, `newId` refuses rather than start again at 1.
 - A bible item's rename or move is told in the database's history as its
   entry's folder changed (and its children's); the files that moved with
   the folder are not in the history (`Bible.moveFolder`,
-  `trelby/bible.py:426`).
+  `trelby/bible.py:408`).
 - The database's history has no mark of where one save ends: `previous`
   takes the changes next to each other by one author on one item as one
   save, so two proposals in a row by the same agent on the same field
   count as one, and rejecting the second puts back the value from before
   the first (`trelby/review.py:125`).
 - A film is still half in files (film-database writer-storage/2 to 4):
-  the bible and its ids are in the database, the annotations, scene
-  index, settings, the other ids and the change log of those are files
+  the bible, the annotations and their ids are in the database; the scene
+  index, settings and the change log of those are files
   (`Film.changes` reads only the files' log).
 - `BibleForm` is rebuilt without `Freeze()`: GTK aborts
   (`gtk_text_btree_find_line_top`) when multi-line text controls are made
