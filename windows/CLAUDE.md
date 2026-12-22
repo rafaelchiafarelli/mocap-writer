@@ -27,7 +27,8 @@ what is made here; making it does.
 - `build.sh` — refuses a tree with uncommitted changes, writes `version.txt`
   (version, commit), collects the licences, runs PyInstaller, then
   `check.exe` on the result in a folder with a space and an accent, and
-  removes it. The folder: `mocap-writer.exe` and `_internal\`.
+  removes it (up to 10 tries a second apart: Windows may still hold it
+  just after it exits). The folder: `mocap-writer.exe` and `_internal\`.
 - `writer.spec` — PyInstaller's recipe: the data files read through
   `misc.getFullPath`, harpia's packages (imported by name).
 - `check.py` — `check.exe`: a neutral film (its records in its
