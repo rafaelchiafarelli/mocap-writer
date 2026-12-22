@@ -107,8 +107,8 @@ Returns `(texts, dpages)` (`trelby/viewmode.py:109-122`):
 - **A new view mode**: subclass `ViewMode`, implement the seven methods,
   add a `VIEWMODE_*` constant and instance in `GlobalData`
   (`trelby/globaldata.py:25-29`, `trelby/globaldata.py:79-83`), a menu item
-  and handler in `MyFrame` (`trelby/trelbyframe.py:172-184`,
-  `trelby/trelbyframe.py:1667-1703`), and widen the `ViewMode` range in
+  and handler in `MyFrame` (`trelby/trelbyframe.py:173-185`,
+  `trelby/trelbyframe.py:1685-1721`), and widen the `ViewMode` range in
   `GlobalData` (`trelby/globaldata.py:62-68`).
 
 ## Gotchas

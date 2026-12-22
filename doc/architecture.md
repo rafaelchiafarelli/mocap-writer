@@ -283,7 +283,8 @@ One key press traced (the cursor is in an Action line and you press `a`):
    typing is not underlined until a space or punctuation ends it.
 
 Where the film shows in the window: the bible panel and the Script menu's
-film commands (Annotate, Sync to spec on F5, Review proposals) always work
+film commands (Annotate, Sync to spec on F5, Review proposals, Open in
+the storyboarder) always work
 on the current tab's film: `MyFrame.filmOf(ctrl)` finds the open film
 whose `script` part is that tab's file. A script that belongs to no film
 shows a line saying so in the panel.

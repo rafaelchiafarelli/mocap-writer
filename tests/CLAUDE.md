@@ -1,7 +1,7 @@
 # tests — pytest suite for the screenplay model, import and reports
 
 **Role:** Unit tests that run without a display: they build `Screenplay`
-objects directly and never create the wx GUI. 508 tests.
+objects directly and never create the wx GUI. 514 tests.
 **Entry points:** `docker/test.sh [pytest args]` (the Mocap Studio way: runs
 `python -m pytest` in the `mocap-writer` image, `docker/test.sh:10-12`).
 **Inputs → Outputs:** `tests/fixtures/*` → pass/fail.
@@ -340,6 +340,12 @@ objects directly and never create the wx GUI. 508 tests.
   film-database safety/1: the database in the zip is whole while another
   process writes, at any size, not copied again when only opened, and a
   damaged one doesn't stop the copy.
+- `test_storyboarder.py` — Script → Open in the storyboarder
+  (mocap-studio storyboarder-ui shell/6): the command (the installed
+  `.bat`, the film's root, `--cena` and the cursor's scene), started
+  without waiting, not installed (also off Windows) and a start that
+  fails said. The menu item needs a display: it is checked at the
+  storyboarder-ui shell gate (mocap-studio, shell/7).
 - `test_saveall.py` — `MyFrame.saveAll` on fake tabs: every modified tab
   is saved, and one left unsaved (Save As cancelled) calls the exit off.
 - `test_winui.py` — installer/windows-app/2, on fakes so it runs in Docker

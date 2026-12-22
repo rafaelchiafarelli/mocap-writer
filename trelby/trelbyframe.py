@@ -37,6 +37,7 @@ import trelby.reviewdlg as reviewdlg
 import trelby.scriptsettings as scriptsettings
 import trelby.spellcheckcfgdlg as spellcheckcfgdlg
 import trelby.splash as splash
+import trelby.storyboarder as storyboarder
 import trelby.sync as sync
 import trelby.syncdlg as syncdlg
 import trelby.util as util
@@ -207,6 +208,7 @@ class MyFrame(wx.Frame):
         scriptMenu.Append(ID_SCRIPT_ANNOTATIONS_UNATTACHED, _("Unattached annotations") + "...")
         scriptMenu.Append(ID_SCRIPT_SYNC, _("Sync to spec") + "...\tF5")
         scriptMenu.Append(ID_SCRIPT_REVIEW, _("Review proposals") + "...")
+        scriptMenu.Append(ID_SCRIPT_STORYBOARDER, _("Open in the storyboarder"))
         scriptMenu.AppendSeparator()
         scriptMenu.Append(
             ID_SCRIPT_AUTO_COMPLETION, "(&A) " + _("Auto-completion") + "..."
@@ -450,6 +452,7 @@ class MyFrame(wx.Frame):
             self.Bind(wx.EVT_MENU, self.OnAnnotate, id=ID_SCRIPT_ANNOTATE)
             self.Bind(wx.EVT_MENU, self.OnSyncToSpec, id=ID_SCRIPT_SYNC)
             self.Bind(wx.EVT_MENU, self.OnReview, id=ID_SCRIPT_REVIEW)
+            self.Bind(wx.EVT_MENU, self.OnStoryboarder, id=ID_SCRIPT_STORYBOARDER)
             self.Bind(wx.EVT_MENU, self.OnAnnotationsHere, id=ID_SCRIPT_ANNOTATIONS_HERE)
             self.Bind(
                 wx.EVT_MENU, self.OnAnnotationsUnattached, id=ID_SCRIPT_ANNOTATIONS_UNATTACHED
@@ -1297,6 +1300,21 @@ class MyFrame(wx.Frame):
             wx.MessageBox(str(e), title, wx.OK, self)
 
         self.panel.ctrl.updateScreen()
+
+    # Script -> Open in the storyboarder: the film's storyboard at the
+    # cursor's scene, started without waiting (mocap-studio storyboarder-ui
+    # shell/6); the storyboarder reads the film's database, nothing is saved
+    def OnStoryboarder(self, event=None):
+        title = _("Open in the storyboarder")
+
+        if not self.film:
+            wx.MessageBox(_("This script is not a film's: open it with File -> Open film."), title, wx.OK, self)
+            return
+
+        why = storyboarder.start(self.film.root, storyboarder.sceneAt(self.panel.ctrl.sp))
+
+        if why:
+            wx.MessageBox(why, title, wx.OK, self)
 
     # Script -> Annotations here: on the cursor's text, element or scene
     def OnAnnotationsHere(self, event=None):

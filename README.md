@@ -27,6 +27,7 @@ done, no open bugs; autosave and film backups since 2026-12-20; next steps are i
 - Annotations and shots kept outside the script text, anchored by scene and quote.
 - Sync to spec (F5): scene index and change sets for the pre-production agents.
 - Review of the agents' proposals: approve, reject or edit.
+- Open in the storyboarder: the film's storyboard at the cursor's scene (Windows, when mocap-storyboard is installed).
 - Acts as markers, with a panel of act sizes.
 - Front matter: title page, overview, pitch and argument pages.
 - Import into film: the original kept, the bible reviewed, a report.

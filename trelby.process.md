@@ -77,18 +77,18 @@ Baseline: Trelby 2.4.16.2 (`trelby/misc.py:21`) as forked into
      (`MyFrame.offerUntitledRecovery`, `trelby/trelby.py:127`,
      safe-writing/autosave/2);
   8. `checkFonts()` warns if a screen font is not fixed-width
-     (`trelby/trelby.py:136`, `trelby/trelbyframe.py:841`);
+     (`trelby/trelby.py:136`, `trelby/trelbyframe.py:844`);
   9. **splash**: if `splashTime > 0` (default 3 s, `trelby/config.py:1208`) a
      `SplashWindow` is shown and closes itself on a one-shot timer
      (`trelby/trelby.py:139`, `trelby/splash.py:61-64`, `trelby/splash.py:112`).
 
 ## Stage 1 — main window and editor
 
-- `MyFrame.__init__` (`trelby/trelbyframe.py:60`) builds the menus
-  (`trelby/trelbyframe.py:109-267`), the vertical toolbar from the SVG icons in `trelby/resources/`
-  (recolored for dark system themes, `trelby/trelbyframe.py:275-320`), the tab bar
+- `MyFrame.__init__` (`trelby/trelbyframe.py:61`) builds the menus
+  (`trelby/trelbyframe.py:110-269`), the vertical toolbar from the SVG icons in `trelby/resources/`
+  (recolored for dark system themes, `trelby/trelbyframe.py:277-322`), the tab bar
   (`misc.MyTabCtrl`), the status area (`misc.MyStatus`) and the right-click
-  menus (`trelby/trelbyframe.py:381-404`).
+  menus (`trelby/trelbyframe.py:383-406`).
 - Each open script is one tab: a `MyPanel` (`trelby/trelbypanel.py:9`)
   holding a `MyCtrl` editor widget (`trelby/trelbyctrl.py:57`), a vertical
   scroll bar, a horizontal one under the editor while the page is wider
@@ -99,12 +99,12 @@ Baseline: Trelby 2.4.16.2 (`trelby/misc.py:21`) as forked into
   mouse and key events (`trelby/trelbyctrl.py:70-79`).
 - The **bible panel** (film-bible/tree/1, `trelby/biblepanel.py:27`) sits
   left of the tabs in a splitter (`MyFrame.splitter`,
-  `trelby/trelbyframe.py:350`), unsplit while hidden; View → Bible
+  `trelby/trelbyframe.py:352`), unsplit while hidden; View → Bible
   (Ctrl+Shift+B) shows or hides it (`showBible`,
-  `trelby/trelbyframe.py:1332`), and opening or making a film shows it
-  (`setFilm`, `trelby/trelbyframe.py:965`). It always holds the bible of
+  `trelby/trelbyframe.py:1350`), and opening or making a film shows it
+  (`setFilm`, `trelby/trelbyframe.py:968`). It always holds the bible of
   the current tab's film, or, for a script of no film, a line saying so
-  (`showFilm`, `trelby/trelbyframe.py:976`, bugs/editor/20); another
+  (`showFilm`, `trelby/trelbyframe.py:979`, bugs/editor/20); another
   film's bible first saves the field being typed into its own film and
   selects nothing, since ids repeat from film to film (`setBible`,
   `trelby/biblepanel.py:145`). One
@@ -162,12 +162,12 @@ Baseline: Trelby 2.4.16.2 (`trelby/misc.py:21`) as forked into
   default title page and header (`trelby/titles.py:13`,
   `trelby/headers.py:16`).
 - Menu commands go to `MyFrame.On<Name>`, which mostly forwards to the
-  current tab's `MyCtrl.On<Name>` (e.g. `trelby/trelbyframe.py:1346-1350`).
+  current tab's `MyCtrl.On<Name>` (e.g. `trelby/trelbyframe.py:1364-1368`).
 - Status area: page `x / y`, current element type, and what Tab and Enter
   will produce next (`MyCtrl.updateCommon`, `trelby/trelbyctrl.py:723`), and
   the zoom control `- 100 % +` (`trelby/misc.py:242-247`). The status area
   passes the keyboard focus back to the script when a click gives it focus
-  (`MyFrame.OnStatusFocus`, `trelby/trelbyframe.py:1707`).
+  (`MyFrame.OnStatusFocus`, `trelby/trelbyframe.py:1725`).
 
 - **Front matter** (front-matter/record/1): the bible panel's tree starts
   with a Front matter node; selected, it shows the film's front matter in
@@ -235,7 +235,7 @@ Baseline: Trelby 2.4.16.2 (`trelby/misc.py:21`) as forked into
     selection if `overwriteSelectionOnInsert` and is inserted with
     `Screenplay.addCharCmd` (`trelby/trelbyctrl.py:1918-1944`).
   - Anything else is looked up in `MyFrame.kbdCommands`
-    (`trelby/trelbyframe.py:754-772`, built from `cfgGl.commands`,
+    (`trelby/trelbyframe.py:757-775`, built from `cfgGl.commands`,
     `trelby/config.py:743`). Menu commands call `MyFrame.On<Name>`; the rest
     call `MyCtrl.cmd<Name>` (`trelby/trelbyctrl.py:1951-1957`), which mostly
     forward to `Screenplay.<name>Cmd`.
@@ -340,7 +340,7 @@ Baseline: Trelby 2.4.16.2 (`trelby/misc.py:21`) as forked into
   settings (`trelby/config.py:1293-1348`) of the chosen theme, Light or Dark
   (Settings → Colors, or the View → Dark theme check item, which switches
   at once and saves the config: `MyFrame.OnDarkTheme`,
-  `trelby/trelbyframe.py:1658-1665`, `MyCtrl.OnDarkTheme`,
+  `trelby/trelbyframe.py:1676-1683`, `MyCtrl.OnDarkTheme`,
   `trelby/trelbyctrl.py:834-847`); each theme keeps its own colors
   (`trelby/config.py:1410-1439`). Under Docker, Dark also starts GTK's dark
   variant (`docker/run.sh:34-39`).
@@ -348,7 +348,7 @@ Baseline: Trelby 2.4.16.2 (`trelby/misc.py:21`) as forked into
 ## Stage 5 — save / open (`.fountain`)
 
 - **Fountain only** (fountain-native/io/3, 2026-10-25): Open and Save As
-  offer Fountain and All files (`trelby/trelbyframe.py:935-948`,
+  offer Fountain and All files (`trelby/trelbyframe.py:938-951`,
   `trelby/trelbyctrl.py:1639-1658`); every file opened is read as
   Fountain, except a name ending in `.trelby`, which is refused with a
   message (`MyCtrl.loadFile`, `trelby/trelbyctrl.py:150-157`); Save adds
@@ -402,7 +402,7 @@ Baseline: Trelby 2.4.16.2 (`trelby/misc.py:21`) as forked into
   save. Outside a film, page setup and styles can be kept with Script →
   Settings → Save as / Load.
   Detail: `trelby/fountain.as-built.md`.
-- **Open**: `MyFrame.openScript` (`trelby/trelbyframe.py:776`) reuses the
+- **Open**: `MyFrame.openScript` (`trelby/trelbyframe.py:779`) reuses the
   current tab if it is untouched, else opens a new one, and calls
   `MyCtrl.loadFile`: `readFountain` reads the file as bytes, decodes it as
   UTF-8 (else an error box, `trelby/trelbyctrl.py:235-252`) and builds it by
@@ -421,7 +421,7 @@ Baseline: Trelby 2.4.16.2 (`trelby/misc.py:21`) as forked into
   it a film root (`film.Film.create`: `film.json` marked as kept in its
   database, the folder parts, `workflow.sqlite`) and saves
   the current tab as its `script.fountain`
-  (`MyFrame.OnNewFilm`, `trelby/trelbyframe.py:1001`); File → Open film…
+  (`MyFrame.OnNewFilm`, `trelby/trelbyframe.py:1004`); File → Open film…
   picks a folder, opens `film.json` and the film's database
   (`film.Film.open`; a missing, newer or busy database, or one on the
   other system's disk, gives the same message as a bad `film.json`, and
@@ -429,14 +429,14 @@ Baseline: Trelby 2.4.16.2 (`trelby/misc.py:21`) as forked into
   converts it),
   shows the script
   part in its tab, applying the film's settings record when the tab is
-  opened now (`loadFilmSettings`, `trelby/trelbyframe.py:1081`; an
+  opened now (`loadFilmSettings`, `trelby/trelbyframe.py:1084`; an
   invalid record or a title page edited elsewhere is a film problem, and
   the script keeps the defaults or the Fountain title page; then the
   title page from the front matter, `frontmatter.syncTitle`: a record with
   an empty title page first takes the script's Fountain title block, so
   no title is lost, front-matter/title/1) (an already
   open tab is selected, `showScript`,
-  `trelby/trelbyframe.py:830`) and lists the film's problems in one
+  `trelby/trelbyframe.py:833`) and lists the film's problems in one
   warning, `RelinkDlg` (file-format/layout/3): each missing file can be
   searched for or skipped (a problem with no file to search for is listed
   as a notice, its reason under the list; only notices: titled Film
@@ -447,18 +447,18 @@ Baseline: Trelby 2.4.16.2 (`trelby/misc.py:21`) as forked into
   warning, so its invalid items, missing folders and missing files are in
   it (a missing folder relinks to where it went), and read again
   after it (`MyFrame.openFilm`,
-  `trelby/trelbyframe.py:1040`). Every film opened or made stays open
+  `trelby/trelbyframe.py:1043`). Every film opened or made stays open
   (`MyFrame.openFilms`, `trelby/openfilms.py`, one per root, opened again
   it is read again), each with its bible and annotations; a tab belongs
   to the film whose script it holds (`MyFrame.filmOf`,
-  `trelby/trelbyframe.py:971`). The current tab's film is `MyFrame.film`
+  `trelby/trelbyframe.py:974`). The current tab's film is `MyFrame.film`
   (with `bible`, `annotations`): it follows a tab switch (`OnPageChange`,
-  `trelby/trelbyframe.py:895`) and a change of the current tab's file
+  `trelby/trelbyframe.py:898`) and a change of the current tab's file
   (open into it, Save As, a new script, `scriptFileChanged`,
-  `trelby/trelbyframe.py:993`, called by `MyCtrl.setFile`), and is None
+  `trelby/trelbyframe.py:996`, called by `MyCtrl.setFile`), and is None
   for a script of no film; the title bar names it;
   `MyFrame.filmListeners` are called when it changes (`showFilm`,
-  `trelby/trelbyframe.py:976`). A `.fountain` opened with File → Open
+  `trelby/trelbyframe.py:979`). A `.fountain` opened with File → Open
   never loads a film (Rafael, 2026-10-28); one that is an open film's
   script is that film's tab.
 - **Annotations** (fountain-native/notes/1): Script → Annotate…
@@ -479,13 +479,13 @@ Baseline: Trelby 2.4.16.2 (`trelby/misc.py:21`) as forked into
 - **Revert** reloads from disk (`trelby/trelbyctrl.py:1302`). **Close** asks
   before discarding changes (`trelby/trelbyctrl.py:1243`). **Exit** with
   unsaved changes asks once; Save saves every modified tab, showing each
-  (`MyFrame.saveAll`, `trelby/trelbyframe.py:1866`), and calls the exit off
+  (`MyFrame.saveAll`, `trelby/trelbyframe.py:1884`), and calls the exit off
   if one stays unsaved; then it writes the window state and removes
-  temporary files (`trelby/trelbyframe.py:1879`).
+  temporary files (`trelby/trelbyframe.py:1897`).
 - **Autosave** (safe-writing/autosave/1): every `AutosaveMinutes` (5) the
   frame's timer writes a recovery copy of each tab with unsaved changes
   into `<confDir>/autosave/` and removes the copy of each tab without
-  (`MyFrame.autosaveAll`, `trelby/trelbyframe.py:682`; `trelby/autosave.py`).
+  (`MyFrame.autosaveAll`, `trelby/trelbyframe.py:685`; `trelby/autosave.py`).
   The copy is `fountain.generate(sp)`: the script file, the scene numbers
   and the film's records are never touched by it. The title bar shows
   `autosaved hh:mm`, or `autosave failed: …`. Save, a discard (Close,
@@ -495,7 +495,7 @@ Baseline: Trelby 2.4.16.2 (`trelby/misc.py:21`) as forked into
   anything, and every save of a film's script, after its records are
   written, put a zip of the film's text files and a whole copy of its
   database, if it has one, in `<film root>/backups/`
-  (`MyFrame.backupFilm`, `trelby/trelbyframe.py:597`;
+  (`MyFrame.backupFilm`, `trelby/trelbyframe.py:600`;
   `backups.take`, `trelby/backups.py:256`), unless nothing changed since
   the newest one; the newest `BackupsKept` (200) stay. The save's copy runs
   in a thread. Restoring is by hand: with the writer and the storyboarder closed,
@@ -503,7 +503,7 @@ Baseline: Trelby 2.4.16.2 (`trelby/misc.py:21`) as forked into
   one is there (it belongs to the database being replaced).
 - **Live** (film-database writer-storage/6): every 2 s each open film
   reads what another program (the storyboarder) saved in its database
-  (`MyFrame.OnLiveTimer`, `trelby/trelbyframe.py:640`;
+  (`MyFrame.OnLiveTimer`, `trelby/trelbyframe.py:643`;
   `OpenFilm.refresh`, `trelby/openfilms.py:29`); the bible tree is
   rebuilt only if an item came, went, moved or was renamed, the open
   item's rows show the new values except the one being typed in, and the
@@ -511,7 +511,7 @@ Baseline: Trelby 2.4.16.2 (`trelby/misc.py:21`) as forked into
   or a shot that another program changed since it was read is merged:
   what only the other program changed stays (`merge.mergeRows`,
   `trelby/merge.py:29`), and a value both changed asks Keep mine / Keep
-  the storyboard's (`MyFrame.askConflict`, `trelby/trelbyframe.py:655`).
+  the storyboard's (`MyFrame.askConflict`, `trelby/trelbyframe.py:658`).
 - **Recovery** (safe-writing/autosave/2): opening a script whose copy is
   still there and differs from the file asks once (`MyCtrl.askRecovery`,
   `trelby/trelbyctrl.py:201`, called by `loadFile`,
@@ -522,12 +522,12 @@ Baseline: Trelby 2.4.16.2 (`trelby/misc.py:21`) as forked into
   the film's settings are applied; No deletes the copy. At start the
   untitled copies are offered once, all together: Yes opens each in a new
   tab that takes its key (`MyFrame.offerUntitledRecovery`,
-  `trelby/trelbyframe.py:788`), No deletes them.
+  `trelby/trelbyframe.py:791`), No deletes them.
 
 ## Stage 5b — Sync to spec (preprod-link/sync)
 
 Script → Sync to spec… (F5, toolbar) on a film's script
-(`MyFrame.OnSyncToSpec`, `trelby/trelbyframe.py:1134`):
+(`MyFrame.OnSyncToSpec`, `trelby/trelbyframe.py:1137`):
 
 1. An unsaved script is saved first, after asking (the save numbers new
    scenes); a script of no film gets a message.
@@ -554,10 +554,16 @@ Script → Sync to spec… (F5, toolbar) on a film's script
    and stores the index in the film's database for the agents. A run not accepted
    can be repeated with the same changes. The sync files are built from
    the script and are not in the history.
+5. Script → Open in the storyboarder starts the storyboarder installed by
+   mocap-storyboard (`storyboarder.start`, `trelby/storyboarder.py:50`)
+   on the film's root at the cursor's scene and does not wait; it reads
+   the film's database, so nothing is saved first. Not installed, or a
+   script of no film: a message says so (`MyFrame.OnStoryboarder`,
+   `trelby/trelbyframe.py:1307`).
 
 ## Stage 6 — import (`myimport`)
 
-- `MyFrame.OnImportScript` (`trelby/trelbyframe.py:1413`) picks a file
+- `MyFrame.OnImportScript` (`trelby/trelbyframe.py:1431`) picks a file
   (`askImportFile`); with a film open it first asks: into this film, into
   a new folder (a new film, as Import into film) or just open it
   (import-to-film, decision 3). `importIntoTab` reuses
@@ -602,7 +608,7 @@ Script → Sync to spec… (F5, toolbar) on a film's script
   the indents found and the layout detected (`trelby/pdfimport.py:1076`).
 
 - **Import into film** (File → Import into film…, import-to-film/flow/1,
-  `MyFrame.importIntoNewFilm`, `trelby/trelbyframe.py:1468`): a file and a
+  `MyFrame.importIntoNewFilm`, `trelby/trelbyframe.py:1486`): a file and a
   folder with no film; the file is imported as above (a failed or
   cancelled import makes no film), then the film is made as New film
   does, the script saved as its `script.fountain` (every scene numbered)
