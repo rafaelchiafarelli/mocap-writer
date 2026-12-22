@@ -27,6 +27,7 @@ from mocap_contracts import annotation as ca
 from mocap_contracts import film_tables as ft
 
 import trelby.config as config
+import trelby.merge as merge
 import trelby.scenenumbers as scenenumbers
 import trelby.screenplay as screenplay
 
@@ -218,6 +219,35 @@ def _closest(text, quote):
     return (start, end)
 
 
+# the catalog columns of a shot's picture that the writer (seen -> wanted)
+# and another program (seen -> now) both changed, to different values:
+# [(column, mine, theirs)]
+def pictureConflicts(seen, wanted, now):
+    if now is None or seen is None:
+        return []
+
+    out = []
+
+    for f in mc.ShotPicture.DESCRIPTOR.fields:
+        name = f.name
+
+        if name in BOARD_FIELDS or name.startswith("HARPIA_") or name == "shot":
+            continue
+
+        get = (lambda m: list(getattr(m, name))) if f.label == f.LABEL_REPEATED else (
+            lambda m: getattr(m, name) if m.HasField(name) else None)
+
+        if name == "people":
+            get = lambda m: [x.character for x in m.people]
+
+        a, b, c = get(seen), get(wanted), get(now)
+
+        if b != a and c != a and c != b:
+            out.append((name, b, c))
+
+    return out
+
+
 class Annotations:
     def __init__(self, film):
         self.film = film
@@ -230,6 +260,10 @@ class Annotations:
 
         # the ids whose record changed since the last write
         self.dirty = set()
+
+        # ask(what, conflicts) -> "mine" or "theirs": set by the window
+        # (writer-storage/6)
+        self.ask = None
 
         # id -> (the text of its element, the number of elements in its
         # scene) when last placed, to follow the element when others are
@@ -333,7 +367,11 @@ class Annotations:
                 if rows[0].DESCRIPTOR.name == "ShotMark":
                     seenPic = next((r for r in seen if r.DESCRIPTOR.name == "ShotPicture"), None)
                     now = db.shot_pictures.read(a.id)
+                    both = pictureConflicts(seenPic, rows[1], now)
                     rows[1] = mergePicture(seenPic, rows[1], now)
+
+                    if both:
+                        rows[1] = self.decide(a, rows[1], now, both)
                     seen = [r for r in seen if r.DESCRIPTOR.name != "ShotPicture"]
                     seen += [now] if now is not None else []
 
@@ -345,6 +383,47 @@ class Annotations:
         for a in anns:
             self.seen[a.id] = [r for r in new if getattr(r, "id", None) == a.id or getattr(r, "shot", None) == a.id]
             self.dirty.discard(a.id)
+
+    # both programs changed the same columns of a's picture: ask the
+    # creator (self.ask) whose to keep; without one, merge.Conflict
+    def decide(self, a, picture, now, both):
+        what = self.describe(a).splitlines()[0]
+        choice = self.ask(what, [(c, m, t) for c, m, t in both]) if self.ask else None
+
+        if choice is None:
+            raise merge.Conflict(what, both)
+
+        if choice == "theirs":
+            for column, _m, _t in both:
+                f = mc.ShotPicture.DESCRIPTOR.fields_by_name[column]
+                picture.ClearField(column)
+
+                if f.label == f.LABEL_REPEATED:
+                    getattr(picture, column).extend(getattr(now, column))
+                elif now.HasField(column):
+                    setattr(picture, column, getattr(now, column))
+
+        return picture
+
+    # read again what another program changed (writer-storage/6): returns
+    # the ids that changed, came or went. an annotation whose anchor moved
+    # and is not written yet keeps the anchor here.
+    def refresh(self):
+        oldSeen, oldRecords = self.seen, self.records
+        problems = list(self.film.problems)
+        self.load()
+        self.film.problems[:] = problems
+
+        for rid in self.dirty:
+            if rid in oldRecords and rid in self.records:
+                self.records[rid].anchor.CopyFrom(oldRecords[rid].anchor)
+
+        sortKey = lambda r: (r.DESCRIPTOR.name, r.SerializeToString())
+
+        return {
+            rid for rid in oldSeen.keys() | self.seen.keys()
+            if sorted(oldSeen.get(rid, []), key=sortKey) != sorted(self.seen.get(rid, []), key=sortKey)
+        }
 
     def delete(self, rid, by="creator"):
         self.film.replaceRows(self.seen.get(rid, []), [], by)

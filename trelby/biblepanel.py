@@ -2,6 +2,8 @@ import os
 
 import wx
 
+from mocap_contracts import film_tables as ft
+
 import trelby.bible as bible
 import trelby.bibleedit as bibleedit
 import trelby.misc as misc
@@ -36,6 +38,7 @@ class BiblePanel(wx.Panel):
 
         # tree item -> ("map", map) or ("item", id)
         self.nodes = {}
+        self.lastShape = None
 
         vsizer = wx.BoxSizer(wx.VERTICAL)
 
@@ -175,10 +178,12 @@ class BiblePanel(wx.Panel):
         root = self.tree.AddRoot("")
 
         if self.bible is None:
+            self.lastShape = None
             self.updateButtons()
 
             return
 
+        self.lastShape = self.shape()
         toSelect = None
         fmNode = self.tree.AppendItem(root, _("Front matter"))
         self.nodes[fmNode] = ("front", None)
@@ -219,6 +224,37 @@ class BiblePanel(wx.Panel):
             self.showItem(None)
 
         self.updateButtons()
+
+    # the tree's shape: (map, parent id, id, name) of every item
+    def shape(self):
+        out = []
+
+        for map_ in bible.MAPS:
+            stack = [None]
+
+            while stack:
+                parentId = stack.pop()
+
+                for it in self.bible.children(map_, parentId):
+                    out.append((map_, parentId, it.id, it.name))
+                    stack.append(it.id)
+
+        return out
+
+    # another program saved the items in changed (writer-storage/6): the
+    # tree is rebuilt only when an item came, went, moved or was renamed;
+    # the open item's rows are read again, except the one being typed in
+    def liveRefresh(self, changed):
+        if self.bible is None:
+            return
+
+        if self.shape() != self.lastShape:
+            self.form.commitFocused()
+            self.refresh()
+        elif self.form.item is not None and (
+            self.form.item.id in changed or ft.NOT_PROPS in changed
+        ):
+            self.form.liveRefresh()
 
     # ("map", map) or ("item", id) of the selected node, or None
     def selected(self):

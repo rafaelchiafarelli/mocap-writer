@@ -120,33 +120,40 @@ Model and file format
   no wx: records in the film's database (film-database writer-storage/3),
   never in the Fountain text: a note is a `ScriptNote`, a shot a
   `ShotMark` and the catalog columns of its `ShotPicture`, joined with
-  `film_tables.join_annotation` (`load`, `trelby/annotations.py:250`).
-  Every write is one group (`write`, `trelby/annotations.py:321`); a
+  `film_tables.join_annotation` (`load`, `trelby/annotations.py:284`).
+  Every write is one group (`write`, `trelby/annotations.py:355`); a
   shot's picture is merged onto the database's as it is then
-  (`mergePicture`, `trelby/annotations.py:59`): the columns the writer
+  (`mergePicture`, `trelby/annotations.py:60`): the columns the writer
   changed since it read the picture win, the others stay, and what only
   the storyboard sets (order, side, subject, light state, the people's
-  pose, emotion and variation) is never the writer's. `sceneElements(sp)` → per scene number its `Element`s (lines and
-  their text joined as Fountain joins them, `trelby/annotations.py:128`);
+  pose, emotion and variation) is never the writer's. A column both the
+  writer and another program changed (`pictureConflicts`,
+  `trelby/annotations.py:225`) is asked with `ask` (`decide`,
+  `trelby/annotations.py:389`; `theirs` keeps the other program's value,
+  without `ask` `merge.Conflict` is raised, film-database
+  writer-storage/6); `refresh()` reads the records again, keeping anchors
+  not yet written, and returns the ids that changed
+  (`trelby/annotations.py:411`). `sceneElements(sp)` → per scene number its `Element`s (lines and
+  their text joined as Fountain joins them, `trelby/annotations.py:129`);
   `Annotations(film)` loads them (an invalid one is a film problem); `add`
   (the id from the database's counter of the film's space and a shot's
   number from its scene's counter, `db.new_shot_number`, in the record's
-  group, `trelby/annotations.py:281-353`); `resolve(sp, editing)` → `{id:
-  Place(spans, line, attached, why)}` (`trelby/annotations.py:367`): the
+  group, `trelby/annotations.py:315-432`); `resolve(sp, editing)` → `{id:
+  Place(spans, line, attached, why)}` (`trelby/annotations.py:446`): the
   quote in its element, else anywhere in its scene, else (editing) the
   closest text in its element (`difflib`, ratio 0.6); a quote gone moves
   the annotation to its whole element, an element gone (found by its last
   text, or by its index while the scene's element count is unchanged,
-  `followElement`, `trelby/annotations.py:458`) to its scene; a scene gone
+  `followElement`, `trelby/annotations.py:537`) to its scene; a scene gone
   leaves it unattached on its number until the save writes the `OMITTED`
   heading; with `editing=False` (just opened) a quote not found is listed
-  as unattached instead of moved (`trelby/annotations.py:377-455`); the
-  anchors that moved are written by `flush` (`trelby/annotations.py:356`);
+  as unattached instead of moved (`trelby/annotations.py:456-534`); the
+  anchors that moved are written by `flush` (`trelby/annotations.py:435`);
   `move` re-attaches, `delete` (the mark and its picture),
   `renameScenes` (scenes/5, the anchors and the scenes' shot counters in
-  one group, `trelby/annotations.py:522`), `describe`; `anchorAt(sp)`
+  one group, `trelby/annotations.py:601`), `describe`; `anchorAt(sp)`
   → the anchor of a selection inside one element, else of the cursor's
-  whole element (`trelby/annotations.py:574`).
+  whole element (`trelby/annotations.py:653`).
 - `annotationdlg.py` — `AnnotationDlg` (`trelby/annotationdlg.py:18`):
   kind (fixed once made), text, and the kind's catalog fields generated
   from `mocap_contracts.annotation` (links by item name; file fields shown,
@@ -285,6 +292,15 @@ Model and file format
   keeps its folder of now and a shot's picture what the storyboard set;
   another program's table or a file that was no record gives nothing
   (`trelby/history.py:27`).
+- `merge.py` — two saves of one record (film-database writer-storage/6),
+  no wx: `key(row)` (the table and its key, `KEYS`); `mergeRows(seen,
+  wanted, now)` → (rows, conflicts): a record the writer did not change
+  keeps the database's, one only the writer changed takes the writer's,
+  one both changed the same way is kept, and one both changed differently
+  is a conflict `(mine, theirs)` (`trelby/merge.py:29`); `resolve(rows,
+  conflicts, choice)` puts `mine` or `theirs` in; `describe(row)` names a
+  record for the question; `Conflict(what, conflicts)` when nobody can
+  be asked.
 - `reviewdlg.py` — `ReviewDlg` (`trelby/reviewdlg.py:15`), modeless: one
   list (scene or `all: 1, 3`, item, field, value, why, source); A
   approves, R rejects (after asking), E or Enter edits, Ctrl+A selects
@@ -347,53 +363,67 @@ Model and file format
   marked changed (`showInScript`); what the film refuses is shown and the
   form reloaded.
 - `openfilms.py` — the films open in the window (bugs/editor/20), no wx:
-  `OpenFilm(film)` holds the film with its `Bible` and `Annotations`
-  (`reload` reads both again, `trelby/openfilms.py:12`); `OpenFilms` keeps
+  `OpenFilm(film, ask)` holds the film with its `Bible` and `Annotations`
+  and gives both the window's conflict question `ask` (`reload` reads both
+  again, `trelby/openfilms.py:21`); `refresh()` → (bible ids, annotation
+  ids) another program saved since the last look, both empty when the
+  database's `changed()` says nothing changed (film-database
+  writer-storage/6, `trelby/openfilms.py:29`); `OpenFilms(ask)` keeps
   one per root's real path: `add` (a root opened again replaces its
-  entry and closes its film's database, `trelby/openfilms.py:35`), `at(root)`, `withScript(fileName)` → the film whose script part
-  is that file, or None (`trelby/openfilms.py:50`).
+  entry and closes its film's database, `trelby/openfilms.py:52`), `at(root)`, `withScript(fileName)` → the film whose script part
+  is that file, or None (`trelby/openfilms.py:67`).
 - `bible.py` — the film bible (film-bible/contract/2), no wx: `Bible(film)`
   reads every item from the film's database (film-database
   writer-storage/2): `BibleEntry` (with the item's folder), its
   `BibleStoryValue` / `BibleLookValue` rows and `BibleSceneLink` rows,
   joined with `film_tables.join_item`, parents before children; the
   `FilmWords` `not-props` record is `notProps` (`load`,
-  `trelby/bible.py:105`). An entry whose records break the contract, whose
+  `trelby/bible.py:112`). An entry whose records break the contract, whose
   parent is missing, of another map or unreadable (a loop), and rows of an
   item with no entry are film problems (`loadEntry`,
-  `trelby/bible.py:181`); a film without a database has an empty bible and
+  `trelby/bible.py:188`); a film without a database has an empty bible and
   one problem that names the converter. An item's folder that is not on
   disk is a problem with a `relink.Ref` of kind `folder` (`checkFolder`,
-  `trelby/bible.py:218`; its `apply` is `setFolder`, which rewrites that
-  folder in its records and its children's, `trelby/bible.py:441`); a file
+  `trelby/bible.py:225`; its `apply` is `setFolder`, which rewrites that
+  folder in its records and its children's, `trelby/bible.py:543`); a file
   value that points at nothing is a problem with a `relink.Ref`
-  (`checkFiles`, `trelby/bible.py:243`).
+  (`checkFiles`, `trelby/bible.py:250`).
   `Item(msg, folder)`; items by id (`get`), `children(map, parentId)` by
   name; `create` (id from the database's counter of the film's space, in
   the same group as the item, so a refused item gives the number back;
   folder `freeSlug`: the ASCII slug, `-2`, `-3` on a clash with a folder
   on disk or another item's, never a file folder name inside an item;
-  the folder is made, `trelby/bible.py:291-338`). Every write is
+  the folder is made, `trelby/bible.py:298-345`). Every write is
   `write(wanted, by)`: one group that turns each item's records as last
   read or written (`seen`) into the wanted ones with `Table.replace`,
   only what differs, told in the database's history as made by `by` (or
-  the film's owner); a record another program changed since raises
-  `StaleRecord` and nothing is saved (`trelby/bible.py:347`). `save`
-  checks the item with the contract first (`trelby/bible.py:341`).
+  the film's owner). When another program changed one of those records
+  since (`StaleRecord`), the save is merged instead (film-database
+  writer-storage/6, `mergeOnto`, `trelby/bible.py:373`): the records as
+  they are now (`currentRows`) are merged with `merge.mergeRows`, the
+  values only the other program changed stay, the creator's changes win
+  elsewhere, and a value both changed is asked with `ask(what,
+  conflicts)` (`mine` / `theirs`; without `ask`, `merge.Conflict` is
+  raised and nothing is saved); the merged rows are written and the
+  in-memory item becomes them (`putRows`), up to 5 tries.
+  `refresh()` reads the database again into the same `Item` objects and
+  returns the ids that changed, with `film_tables.NOT_PROPS` when the
+  words did (`trelby/bible.py:437`). `save`
+  checks the item with the contract first (`trelby/bible.py:348`).
   `rename` and `move` keep the id and move the folder on disk, then save
   the records of the item and of every item inside it in one group; if
-  that fails the folder goes back (`moveFolder`, `trelby/bible.py:408`);
+  that fails the folder goes back (`moveFolder`, `trelby/bible.py:510`);
   `delete` removes the item and its children in one group, then its
-  folder (`trelby/bible.py:460`); `addFile`
+  folder (`trelby/bible.py:562`); `addFile`
   copies a file into the item's `photos/`, `plans/`... and returns its
-  path relative to the item (`trelby/bible.py:474`); `setValues(item,
+  path relative to the item (`trelby/bible.py:576`); `setValues(item,
   field, values, state, source, by, scene, ...)` replaces a field's values
   for a scene key, the department from the catalog, and puts the item back
-  if the contract refuses it (`trelby/bible.py:505`); `approve` changes a
+  if the contract refuses it (`trelby/bible.py:607`); `approve` changes a
   value's state only; `link` / `unlink` scenes (wardrobe: with the
   character); `scenes(item)`; `renameScenes(moves)` (links and per-scene
-  values, all at once, in one group, by `writer`, `trelby/bible.py:600`); `notProps` and
-  `saveNotProps` (the `FilmWords` record, `trelby/bible.py:627`).
+  values, all at once, in one group, by `writer`, `trelby/bible.py:702`); `notProps` and
+  `saveNotProps` (the `FilmWords` record, `trelby/bible.py:729`).
 - `bibleedit.py` — what the bible form edits (film-bible/maps), no wx:
   `groups(map)` → `Group`s of catalog `Field`s in catalog order
   (`trelby/bibleedit.py:48`); `text` (a field's values as text: a list
@@ -426,13 +456,15 @@ Model and file format
   Add… for files, also a drop target, and … for links) and a state button
   (`script` / `ok` / `proposal` / `TBD`, its menu approves a proposal or
   sets another state, asking the scene for script-stated and the trigger
-  for TBD, `trelby/bibleform.py:336-380`); a per-scene group has a scene
+  for TBD, `trelby/bibleform.py:345-389`); a per-scene group has a scene
   combo box. A value is saved when its control loses the focus or Enter
-  is pressed (`OnCommit`, `trelby/bibleform.py:302`); a wardrobe item has
+  is pressed (`OnCommit`, `trelby/bibleform.py:311`); a wardrobe item has
   a Worn by row: pick a character, tick its scenes (`OnWorn`,
-  `trelby/bibleform.py:469`); a set, character or prop has Scenes… by its
+  `trelby/bibleform.py:478`); a set, character or prop has Scenes… by its
   scenes: a checklist linked in one write (`OnScenes`, links/6); the field being typed
-  in is saved before another item is shown (`commitFocused`).
+  in is saved before another item is shown (`commitFocused`);
+  `liveRefresh` shows every row's value again except the one being typed
+  in (film-database writer-storage/6, `trelby/bibleform.py:291`).
 - `biblelinks.py` — the script's links to the bible (film-bible/links),
   no wx; each scan returns a plan, applied only with the creator's choice:
   `locationOf(heading)` (no INT./EXT. prefix, no time of day,
@@ -539,20 +571,20 @@ Application and editor (wx)
 - `trelbyframe.py` — `MyFrame`: menus, toolbar, tabs, status area;
   `On<Command>` handlers for every menu item, mostly forwarding to the
   current `MyCtrl`; open/import into a tab; exit, whose Save saves every modified tab and
-  stops if one stays unsaved (`saveAll`, `trelby/trelbyframe.py:1807`).
+  stops if one stays unsaved (`saveAll`, `trelby/trelbyframe.py:1866`).
   File → Import (`OnImportScript`: with a film open, into this film, into
   a new folder or just open it) and Import into film… (`OnImportIntoFilm`,
   `importIntoNewFilm`: import, New film, the imported title page into its front matter (`frontmatter.syncTitle`), the script saved, the original
-  copied into `source/`, `trelby/trelbyframe.py:1409`, then the bible
+  copied into `source/`, `trelby/trelbyframe.py:1468`, then the bible
   review with new items ticked and the import report, `reviewImport`,
-  `trelby/trelbyframe.py:1456`;
+  `trelby/trelbyframe.py:1515`;
   into this film: the review over the film's bible, new items without
   scenes);
   File → New film… / Open film… (`OnNewFilm`, `OnOpenFilm`,
-  `trelby/trelbyframe.py:942-979`); every open film in `openFilms`, and
+  `trelby/trelbyframe.py:1001-1038`); every open film in `openFilms`, and
   the current tab's film `film` (`showFilm` on a tab switch and on the
   current tab's file change, `filmOf`, `scriptFileChanged`,
-  `trelby/trelbyframe.py:912-939`, bugs/editor/20), with
+  `trelby/trelbyframe.py:971-998`, bugs/editor/20), with
   `filmListeners` (file-format/layout/4, `trelby.process.md` Stage 5), its
   `bible`, and the bible panel in `splitter` with View → Bible
   (`showBible`, film-bible/tree/1, `trelby.process.md` Stage 1); its
@@ -560,51 +592,65 @@ Application and editor (wx)
   Annotations here…, Unattached annotations…, Sync to spec… (F5, also a
   toolbar button: the film's script only; an unsaved script is saved
   first, after asking; then `sync.run` and the `SyncDlg`, `OnSyncToSpec`,
-  `trelby/trelbyframe.py:1075`), Review proposals… (`ReviewDlg` over the
+  `trelby/trelbyframe.py:1134`), Review proposals… (`ReviewDlg` over the
   film's bible and its latest change set, `OnReview`,
-  `trelby/trelbyframe.py:1116`) (`OnAnnotate`,
-  `trelby/trelbyframe.py:1130`, `OnAnnotationsHere`,
-  `OnAnnotationsUnattached`, `trelby/trelbyframe.py:1243-1271`); on Open
+  `trelby/trelbyframe.py:1175`) (`OnAnnotate`,
+  `trelby/trelbyframe.py:1189`, `OnAnnotationsHere`,
+  `OnAnnotationsUnattached`, `trelby/trelbyframe.py:1302-1330`); on Open
   film the annotations whose text is gone join the film's problems
-  (`listUnattached`, `trelby/trelbyframe.py:1041`).
+  (`listUnattached`, `trelby/trelbyframe.py:1100`).
   View → Dark theme is a check item kept in step with the theme
-  (`updateThemeMenu`, `trelby/trelbyframe.py:1602-1606`, called from
+  (`updateThemeMenu`, `trelby/trelbyframe.py:1661-1665`, called from
   `MyCtrl.applyGlobalCfg`).
   Autosave (safe-writing/autosave/1): `autosaveTimer`, a `wx.Timer` of
-  `AutosaveMinutes` (not started at 0, `trelby/trelbyframe.py:511`), runs
-  `autosaveAll` (`trelby/trelbyframe.py:623`): a recovery copy
+  `AutosaveMinutes` (not started at 0, `trelby/trelbyframe.py:523`), runs
+  `autosaveAll` (`trelby/trelbyframe.py:682`): a recovery copy
   (`autosave.write`) of every modified tab, the copy of every unmodified
   one cleared; the result, `autosaved hh:mm` or `autosave failed: …`, is
   `autosaveNote`, shown in the title bar after the script's name by
-  `setTitle` (`trelby/trelbyframe.py:558`), never a dialog. A clean exit
-  clears every tab's copy (`trelby/trelbyframe.py:1840`).
-  `offerUntitledRecovery(ask)` (`trelby/trelbyframe.py:729`), called at
+  `setTitle` (`trelby/trelbyframe.py:576`), never a dialog. A clean exit
+  clears every tab's copy (`trelby/trelbyframe.py:1899`).
+  `offerUntitledRecovery(ask)` (`trelby/trelbyframe.py:788`), called at
   start: the untitled copies a crashed run left, after one question, each
   in a new tab that takes its key, or deleted
   (safe-writing/autosave/2).
   Film copies (safe-writing/backups/2): `backupFilm(f, reason, wait)`
-  (`trelby/trelbyframe.py:579`), on Open film before anything else touches
-  the film (`wait`, `trelby/trelbyframe.py:995`) and after a save of the
+  (`trelby/trelbyframe.py:597`), on Open film before anything else touches
+  the film (`wait`, `trelby/trelbyframe.py:1054`) and after a save of the
   film's script, in a thread that an exit waits for; `backupDone` puts
   `backup hh:mm` or `backup failed: …` in the title bar
-  (`trelby/trelbyframe.py:603`).
+  (`trelby/trelbyframe.py:621`).
+  Live (film-database writer-storage/6): `liveTimer`, every `LIVE_MS`
+  (2 s, `trelby/trelbyframe.py:531`), runs `OnLiveTimer`
+  (`trelby/trelbyframe.py:640`): every open film reads what another
+  program saved (`OpenFilm.refresh`; a film that fails, e.g. busy, is
+  looked at next time); for the current film the bible panel follows
+  (`liveRefresh`) and the script is repainted when an annotation changed.
+  `askConflict(what, conflicts)` (`trelby/trelbyframe.py:655`), given to
+  `OpenFilms`, lists each value both programs changed (yours / the
+  storyboard's) and asks Keep mine / Keep the storyboard's.
 - `trelbypanel.py` — `MyPanel`: one tab = `MyCtrl` with a horizontal
   scroll bar under it, shown only while the page is wider than the editor
   (bugs/editor/12, `trelby/trelbypanel.py:27`), + vertical scroll bar
   + `ActPanel` at the right (`trelby/trelbypanel.py:9`); the act panel is
   made before `MyCtrl`, whose constructor already updates it
   (`trelby/trelbypanel.py:33`).
-- `biblepanel.py` — `BiblePanel` (`trelby/biblepanel.py:25`): the bible
+- `biblepanel.py` — `BiblePanel` (`trelby/biblepanel.py:27`): the bible
   panel (film-bible/tree/1) over `MyFrame.bible`, the current tab's film's
-  (`setBible`, `trelby/biblepanel.py:142`: on another film's bible the
+  (`setBible`, `trelby/biblepanel.py:145`: on another film's bible the
   field being typed is saved first and nothing stays selected, since ids
   repeat from film to film; with none, a line saying the tab's script is
   not a film's): New / New child /
   Rename / Delete buttons, a `wx.TreeCtrl` with one branch per map
   (`refresh` rebuilds it from `Bible.children`, keeping the selection and
-  what was expanded, `trelby/biblepanel.py:164`), a right-click menu
-  (`menuItems`, `trelby/biblepanel.py:367`), drag and drop to change an
-  item's parent (`OnEndDrag`, `trelby/biblepanel.py:402`); under the tree
+  what was expanded, `trelby/biblepanel.py:167`), a right-click menu
+  (`menuItems`, `trelby/biblepanel.py:403`), drag and drop to change an
+  item's parent (`OnEndDrag`, `trelby/biblepanel.py:438`);
+  `liveRefresh(changed)` (film-database writer-storage/6,
+  `trelby/biblepanel.py:247`) rebuilds the tree only when its `shape`
+  (map, parent, id, name of every item) changed since the last `refresh`,
+  saving the field being typed first; otherwise the open item's form
+  reads its rows again when that item or the words changed; under the tree
   in a splitter, the selected item's `BibleForm` (`makeForm` / `showItem`),
   or, for the tree's first node, Front matter, the `FrontMatterForm` in
   its place (`showLower` / `showFrontMatter`, front-matter/record/1; no
@@ -612,24 +658,24 @@ Application and editor (wx)
   Errors the film refuses are shown, never raised (`guard`). A line under
   the buttons names the cursor's scene and the bible items linked to it
   (`showScene`, called from `MyCtrl.updateCommon`,
-  `trelby/biblepanel.py:536`); This scene… under it, enabled in a numbered
+  `trelby/biblepanel.py:572`); This scene… under it, enabled in a numbered
   scene, ticks the sets, characters and props in it (`OnThisScene`,
   links/6). From script… opens the links commands
-  (`OnScriptMenu`, `trelby/biblepanel.py:437`): each shows its plan in a
+  (`OnScriptMenu`, `trelby/biblepanel.py:473`): each shows its plan in a
   checklist (`choose`) and does only what is checked; Link scenes to sets
   ticks the links to known sets and leaves new sets unticked
-  (`OnLinkSets`, `trelby/biblepanel.py:504`); Find props lists links to
+  (`OnLinkSets`, `trelby/biblepanel.py:540`); Find props lists links to
   known props (ticked) and new props (unticked), then offers to mark the
   ones not made as not a prop for the film (`OnFindProps`,
-  `trelby/biblepanel.py:598`); Find characters does the same for the
-  speakers (`OnFindCharacters`, `trelby/biblepanel.py:744`); Review all… is the bible review of all three (`OnReviewAll`, new items
+  `trelby/biblepanel.py:634`); Find characters does the same for the
+  speakers (`OnFindCharacters`, `trelby/biblepanel.py:780`); Review all… is the bible review of all three (`OnReviewAll`, new items
   unticked); Wardrobe gaps lists the characters in a
   scene with no wardrobe there (`OnWardrobeGaps`,
-  `trelby/biblepanel.py:642`). The item menu's Copy makes `<name> copy`
+  `trelby/biblepanel.py:678`). The item menu's Copy makes `<name> copy`
   next to it and names the scenes the original is used in (`OnCopy`,
-  `trelby/biblepanel.py:664`); Copy to another film… opens that film's
+  `trelby/biblepanel.py:700`); Copy to another film… opens that film's
   bible (the open one, when that film is open in the window) and copies
-  into it (`OnCopyToFilm`, `trelby/biblepanel.py:684`).
+  into it (`OnCopyToFilm`, `trelby/biblepanel.py:720`).
 - `actpanel.py` — `ActPanel` (`trelby/actpanel.py:12`): 200 px (at 96 dpi)
   wide, one row per act with its name, `n scenes` and a bar as long as its
   scene count against the largest act; the cursor's act highlighted; a
@@ -840,12 +886,12 @@ Data and folders
   (`manual.py`); nothing builds `trelby/manual.html` any more, and
   `dict_en.dat` / `names.txt` are read uncompressed
   (`loadMaybeCompressedFile`, `trelby/util.py:1048-1057`).
-- The toolbar (vertical, `trelby/trelbyframe.py:257`) has no GTK
+- The toolbar (vertical, `trelby/trelbyframe.py:269`) has no GTK
   tooltips: GTK placed them by screen position, partly off-screen on
   WSLg, where the window's X position lies on no monitor (seen
   2026-10-31). Its tips are kept in `toolTips` and shown by `OnToolEnter`
   in `toolTipPanel`, a panel inside the window right of the tool, level
-  with the mouse (`trelby/trelbyframe.py:353`, `trelby/trelbyframe.py:805`;
+  with the mouse (`trelby/trelbyframe.py:365`, `trelby/trelbyframe.py:864`;
   bugs/editor/3, confirmed by Rafael 2026-10-31).
 - Most source files are UTF-8 even where the header says `iso-8859-1`
   (e.g. `trelby/trelbyctrl.py:1`).
@@ -857,7 +903,7 @@ Data and folders
 - A bible item's rename or move is told in the database's history as its
   entry's folder changed (and its children's); the files that moved with
   the folder are not in the history (`Bible.moveFolder`,
-  `trelby/bible.py:408`).
+  `trelby/bible.py:510`).
 - The database's history has no mark of where one save ends: `previous`
   takes the changes next to each other by one author on one item as one
   save, so two proposals in a row by the same agent on the same field
