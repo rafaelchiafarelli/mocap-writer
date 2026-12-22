@@ -712,7 +712,11 @@ class BiblePanel(wx.Panel):
 
             return
 
-        copy = self.guard(biblelinks.copyItem, self.bible, it, other, None, "creator")
+        try:
+            copy = self.guard(biblelinks.copyItem, self.bible, it, other, None, "creator")
+        finally:
+            if not of:
+                other.film.close()
 
         if copy:
             wx.MessageBox(

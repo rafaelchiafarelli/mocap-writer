@@ -105,4 +105,4 @@ def test_the_records_follow(tmp_path):
     assert c.scenes(c.get(a.id)) == {"2"}
     assert c.scenes(c.get(ana.id)) == {"2", "3"}  # 1 -> 2 and 2 -> 3, not 1 -> 3
     assert c.get(coat.id).msg.links[0].scene == "2"
-    assert all(ch.by == "writer" for ch in c.film.changes()[-3:])
+    assert all(h.by == "writer" for h in c.film.db.history.list()[-3:])

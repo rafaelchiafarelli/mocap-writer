@@ -7,6 +7,10 @@
 # the format is the mocap-contracts film.harpia (third_party/mocap-contracts):
 # every file is read and written through its from_json / to_json, so a file
 # that breaks its message is never written and is refused on read.
+#
+# a film kept in its database (film.json's storage, film-database
+# writer-storage) has its records in workflow.sqlite, open in self.db for as
+# long as the film is: the bible's now (bible.py), the rest still in files.
 
 import datetime
 import json
@@ -15,11 +19,16 @@ import tempfile
 from pathlib import Path
 
 import mocap_contracts as mc
+from mocap_contracts import db as cdb
+from mocap_contracts import errors
 from mocap_contracts import film as cf
 
 import trelby.relink as relink
 
 PROGRAM = "mocap-writer"
+
+# film.json's mark of a film whose records are in its database
+DATABASE = mc.FilmStorage.Value("FILM_STORAGE_DATABASE")
 
 # the parts of a new film (layout/1, "Default parts")
 DEFAULT_PARTS = (
@@ -74,6 +83,10 @@ class Film:
         # [Problem], filled on open and by the readers of each part
         self.problems = []
 
+        # the film's database (mocap_contracts.db.Database), None for a film
+        # whose records are in files
+        self.db = None
+
     # open the film at root and list what is missing or invalid in
     # self.problems. raises FilmError if film.json is missing or invalid.
     @classmethod
@@ -81,6 +94,9 @@ class Film:
         root = Path(root)
         index = _read(root / cf.FILM_FILE, mc.Film, FilmError)
         f = cls(root, index, owner)
+
+        if index.storage == DATABASE:
+            f.db = _openDatabase(root, owner, new=False)
 
         for p in index.parts:
             # a file part other than the script (settings) that is missing
@@ -116,8 +132,9 @@ class Film:
 
     # make a new film at root, a folder with no film.json yet: film.json
     # with the default parts and the writer's space, its counters and the
-    # folder parts. scriptText, if given, becomes the script part. the
-    # writer owns film.json, so only the writer creates a film.
+    # folder parts, and its database. scriptText, if given, becomes the
+    # script part. the writer owns film.json, so only the writer creates a
+    # film.
     @classmethod
     def create(cls, root, scriptText=None):
         root = Path(root)
@@ -130,10 +147,12 @@ class Film:
             origin=_origin(),
             parts=[mc.FilmPart(name=n, path=p, owner=cf.WRITER) for n, p in DEFAULT_PARTS],
             spaces=[mc.IdSpace(code=cf.WRITER_SPACE, owner=cf.WRITER)],
+            storage=DATABASE,
         )
 
         root.mkdir(parents=True, exist_ok=True)
         f = cls(root, index, cf.WRITER)
+        f.db = _openDatabase(root, cf.WRITER, new=True)
         f.saveIndex()
         f.writeText(cf.ids_file(cf.WRITER_SPACE), mc.to_json(mc.IdCounters()))
 
@@ -145,6 +164,12 @@ class Film:
             f.writeText(f.part("script").path, scriptText)
 
         return f
+
+    # close the database; the film is not used after this
+    def close(self):
+        if self.db is not None:
+            self.db.close()
+            self.db = None
 
     def problem(self, what, where, why, ref=None):
         self.problems.append(Problem(what, where, why, ref))
@@ -479,6 +504,25 @@ def problemsText(problems):
         lines.append("%s (%s): %s" % (p.what, p.where, p.why))
 
     return "\n".join(lines)
+
+
+# open the film's database as the writer (an agent's film: as the agents),
+# making it if new. a film marked as kept in its database whose file is
+# missing does not open: a new, empty one would hide its records.
+def _openDatabase(root, owner, new):
+    path = root / cf.WORKFLOW_FILE
+
+    if not new and not path.is_file():
+        raise FilmError(
+            _("%s is missing: this film keeps its records in it.") % path
+        )
+
+    program = "writer" if owner == cf.WRITER else "agents"
+
+    try:
+        return cdb.open(path, program=program)
+    except (errors.WrongSystem, errors.DatabaseTooNew, errors.DatabaseBusy) as e:
+        raise FilmError("%s: %s" % (path, e)) from None
 
 
 def _origin():

@@ -131,7 +131,8 @@ Baseline: Trelby 2.4.16.2 (`trelby/misc.py:21`) as forked into
   plural `s` ignored, ticked) and new props (unticked); speaking
   characters, bible characters and the film's "not a prop" words are
   skipped, and the run being typed is left out; the runs not made can then
-  be marked "not a prop" for the whole film (`bible/not-props.json`). From
+  be marked "not a prop" for the whole film (the `not-props` record in the
+  film's database). From
   script → Find characters (film-bible/links/5) lists the speakers of the
   numbered scenes (no extension such as `(V.O.)`, no `^`): links to known
   characters (by name or alias, ticked) and new characters, named as the
@@ -381,9 +382,9 @@ Baseline: Trelby 2.4.16.2 (`trelby/misc.py:21`) as forked into
   of the film whose script it is (open in the window, current tab or not)
   that name those scenes follow (`MyCtrl.renameFilmScenes`,
   `trelby/trelbyctrl.py:337`, `Bible.renameScenes`), written as by
-  `writer`, so the change log has them (Rafael, 2026-10-30: records follow
+  `writer`, so the history has them (Rafael, 2026-10-30: records follow
   the save; an editor Undo changes only the script, a rewrite is taken back
-  in the change log).
+  in the change log; the bible's are in the database's history).
 - **Save**: `fountain.generate(sp)` (`trelby/fountain.py:576`)
   writes unchanged elements, the title page and everything the editor does
   not show (boneyard, synopses, `##` sections, page breaks, blank lines)
@@ -417,10 +418,14 @@ Baseline: Trelby 2.4.16.2 (`trelby/misc.py:21`) as forked into
   (`scenenumbers.report`, fountain-native/scenes/2). If the open fails, the
   new tab stays open, empty.
 - **Film** (file-format/layout/4): File → New film… picks a folder, makes
-  it a film root (`film.Film.create`: `film.json`, `ids/w.json`, the folder
-  parts) and saves the current tab as its `script.fountain`
+  it a film root (`film.Film.create`: `film.json` marked as kept in its
+  database, `ids/w.json`, the folder parts, `workflow.sqlite`) and saves
+  the current tab as its `script.fountain`
   (`MyFrame.OnNewFilm`, `trelby/trelbyframe.py:942`); File → Open film…
-  picks a folder, opens `film.json` (`film.Film.open`), shows the script
+  picks a folder, opens `film.json` and the film's database
+  (`film.Film.open`; a missing, newer or busy database, or one on the
+  other system's disk, gives the same message as a bad `film.json`),
+  shows the script
   part in its tab, applying the film's settings record when the tab is
   opened now (`loadFilmSettings`, `trelby/trelbyframe.py:1022`; an
   invalid record or a title page edited elsewhere is a film problem, and
@@ -437,7 +442,8 @@ Baseline: Trelby 2.4.16.2 (`trelby/misc.py:21`) as forked into
   the others; accepted paths are saved in `film.json`, and a script found
   there is opened after the dialog; a folder with no or an invalid
   `film.json` gives a message, never a crash; the bible is read before the
-  warning, so its invalid items and missing files are in it, and read again
+  warning, so its invalid items, missing folders and missing files are in
+  it (a missing folder relinks to where it went), and read again
   after it (`MyFrame.openFilm`,
   `trelby/trelbyframe.py:981`). Every film opened or made stays open
   (`MyFrame.openFilms`, `trelby/openfilms.py`, one per root, opened again
@@ -528,7 +534,7 @@ Script → Sync to spec… (F5, toolbar) on a film's script
    state proposal or TBD and those the latest sync marks needs review, by
    scene (`review.queue`); approve keeps the source and sets
    creator-approved, reject removes the value and puts back the one it
-   replaced (from the change log), edit makes it the creator's; a batch
+   replaced (from the database's history), edit makes it the creator's; a batch
    writes each item once (preprod-link/review/1).
    **Accept** (`sync.accept`) writes the run's index as `last-sync.json`
    and as the agents' `<bible part>/scene-index.json`. A run not accepted

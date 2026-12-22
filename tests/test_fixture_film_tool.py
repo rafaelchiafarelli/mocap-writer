@@ -7,6 +7,7 @@ from pathlib import Path
 import mocap_contracts as mc
 
 import tests.u as u
+import trelby.film as film
 
 TOOL = Path(__file__).resolve().parent.parent / "tools" / "make_fixture_film.py"
 
@@ -30,4 +31,6 @@ def test_the_tool_builds_a_film_whose_index_matches_its_last_sync(tmp_path):
     assert len(changes) == 2
     last = mc.from_json(mc.ChangeSet, changes[-1].read_text())
     assert last.to_hash == hashlib.sha256(index.read_bytes()).hexdigest()
-    assert len(list((root / "bible").glob("*/*/item.json"))) == 8
+    f = film.Film.open(root)
+    assert len(f.db.bible_entries.list()) == 8
+    f.close()

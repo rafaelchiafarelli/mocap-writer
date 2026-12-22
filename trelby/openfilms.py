@@ -30,8 +30,14 @@ class OpenFilms:
         # key(root) -> OpenFilm
         self.films = {}
 
-    # open f, replacing a film already open from the same root
+    # open f, replacing a film already open from the same root (its
+    # database is closed)
     def add(self, f):
+        old = self.films.get(key(f.root))
+
+        if old is not None and old.film is not f:
+            old.film.close()
+
         of = OpenFilm(f)
         self.films[key(f.root)] = of
 
