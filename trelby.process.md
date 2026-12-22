@@ -484,12 +484,14 @@ Baseline: Trelby 2.4.16.2 (`trelby/misc.py:21`) as forked into
   only a crash or a killed window leaves them.
 - **Film copies** (safe-writing/backups): Open film, before it changes
   anything, and every save of a film's script, after its records are
-  written, put a zip of the film's text files in `<film root>/backups/`
+  written, put a zip of the film's text files and a whole copy of its
+  database, if it has one, in `<film root>/backups/`
   (`MyFrame.backupFilm`, `trelby/trelbyframe.py:579`;
-  `backups.take`, `trelby/backups.py:201`), unless nothing changed since
+  `backups.take`, `trelby/backups.py:256`), unless nothing changed since
   the newest one; the newest `BackupsKept` (200) stay. The save's copy runs
-  in a thread. Restoring is by hand: with the writer closed, unzip a copy
-  over the film root.
+  in a thread. Restoring is by hand: with the writer and the storyboarder closed,
+  unzip a copy over the film root, and delete `workflow.sqlite-journal` if
+  one is there (it belongs to the database being replaced).
 - **Recovery** (safe-writing/autosave/2): opening a script whose copy is
   still there and differs from the file asks once (`MyCtrl.askRecovery`,
   `trelby/trelbyctrl.py:201`, called by `loadFile`,
