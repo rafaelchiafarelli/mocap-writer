@@ -245,21 +245,6 @@ def test_invalid_and_misplaced_items_are_problems(tmp_path):
     assert sorted(c.items) == ["prop-w-1"]
 
 
-def test_a_film_in_files_has_no_bible(tmp_path):
-    f = film.Film.create(tmp_path, "")
-    f.close()
-    index = mc.from_json(mc.Film, (tmp_path / "film.json").read_text())
-    index.ClearField("storage")
-    (tmp_path / "film.json").write_text(mc.to_json(index))
-    c = bible.Bible(film.Film.open(tmp_path))
-
-    assert c.film.db is None and c.items == {}
-    assert "convert it" in c.film.problems[0].why
-
-    with pytest.raises(film.FilmError):
-        c.create("prop", "Cup")
-
-
 def test_a_missing_database_does_not_open(tmp_path):
     film.Film.create(tmp_path, "").close()
     (tmp_path / mc.film.WORKFLOW_FILE).unlink()

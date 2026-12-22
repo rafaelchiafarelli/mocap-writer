@@ -5,6 +5,7 @@ import mocap_contracts as mc
 import tests.u as u
 import trelby.bible as bible
 import trelby.film as film
+import trelby.sceneindex as sceneindex
 import trelby.sync as sync
 
 SCRIPT = """\
@@ -52,7 +53,7 @@ def test_accept_then_run_again_gives_an_empty_change_set(tmp_path):
     sync.accept(b.film, r)
 
     assert kinds(sync.run(b.film, b, u.loadString(edited))) == []
-    assert (tmp_path / "bible" / "scene-index.json").read_text() == mc.to_json(r.index)
+    assert mc.to_json(sceneindex.read(b.film)) == mc.to_json(r.index)
 
 
 def test_a_run_not_accepted_can_be_repeated(tmp_path):

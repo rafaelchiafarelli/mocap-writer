@@ -111,12 +111,18 @@ class Film:
         index = _read(root / cf.FILM_FILE, mc.Film, FilmError)
         f = cls(root, index, owner)
 
-        if index.storage == DATABASE:
-            f.db = _openDatabase(root, owner, new=False)
+        if index.storage != DATABASE:
+            raise FilmError(
+                _("%s keeps its records in files, from an older writer: convert it "
+                  "first with python -m mocap_contracts.film_convert \"%s\" --do")
+                % (root, root)
+            )
+
+        f.db = _openDatabase(root, owner, new=False)
 
         for p in index.parts:
-            # a file part other than the script (settings) that is missing
-            # was not written yet: its program uses defaults
+            # a file part other than the script (settings, front matter) is
+            # not looked for: its record is in the database
             notYet = not p.path.endswith("/") and p.name != cf.SCRIPT_PART
 
             if not (root / p.path).exists() and not notYet:
@@ -126,22 +132,6 @@ class Film:
                     p.path,
                     _("the %s is missing") % kind,
                     f.partRef(p),
-                )
-
-        for s in index.spaces:
-            rel = cf.ids_file(s.code)
-
-            if (root / rel).exists():
-                try:
-                    _read(root / rel, mc.IdCounters, mc.ContractError)
-                except mc.ContractError as e:
-                    f.problem(_("Id counters of '%s'") % s.code, rel, str(e))
-
-            elif s.code == cf.WRITER_SPACE:
-                f.problem(
-                    _("Id counters of '%s'") % s.code,
-                    rel,
-                    _("the file is missing: no new record can get an id"),
                 )
 
         return f
@@ -170,7 +160,6 @@ class Film:
         f = cls(root, index, cf.WRITER)
         f.db = _openDatabase(root, cf.WRITER, new=True)
         f.saveIndex()
-        f.writeText(cf.ids_file(cf.WRITER_SPACE), mc.to_json(mc.IdCounters()))
 
         for p in index.parts:
             if p.path.endswith("/"):
@@ -205,6 +194,29 @@ class Film:
 
                 if a or b:
                     self.table((a or b)[0]).replace(a, b)
+
+    # the text of the film's document name (film_tables.DOCUMENTS:
+    # script-settings, front-matter), or None if it was never saved
+    def document(self, name):
+        row = self.database().documents.read(name)
+
+        return row.json if row is not None else None
+
+    # save the document name as text; False (nothing written) if it holds
+    # that text already. the writer alone edits documents: the record as
+    # it is now is the one replaced.
+    def saveDocument(self, name, text, by=None):
+        db = self.database()
+
+        with db.group(by=by or self.owner):
+            now = db.documents.read(name)
+
+            if now is not None and now.json == text:
+                return False
+
+            db.documents.replace([now] if now is not None else [], [mc.FilmDocument(id=name, json=text)])
+
+        return True
 
     # close the database; the film is not used after this
     def close(self):
@@ -477,8 +489,8 @@ class Film:
         self.writeText(cf.FILM_FILE, mc.to_json(self.index))
 
     # a new record id of kind in space (default: this program's first
-    # space). the counter goes up and is saved before the id is returned, so
-    # a crash leaves a gap, never a reused id.
+    # space), from the database's counter: two programs never get the same
+    # one, and a number never comes back
     def newId(self, kind, space=None):
         if space is None:
             space = self.spaceOf(self.owner)
@@ -486,23 +498,7 @@ class Film:
             if space is None:
                 raise OwnerError(_("%s has no id space in this film.") % self.owner)
 
-        rel = cf.ids_file(space)
-
-        if (self.root / rel).exists():
-            counters = _read(self.root / rel, mc.IdCounters, FilmError)
-        elif space == cf.WRITER_SPACE:
-            raise FilmError(
-                _("%s is missing: new ids could repeat old ones.") % rel
-            )
-        else:
-            counters = mc.IdCounters()
-
-        n = counters.next.get(kind, 1)
-        rid = cf.record_id(kind, space, n)
-        counters.next[kind] = n + 1
-        self.writeText(rel, mc.to_json(counters))
-
-        return rid
+        return self.database().new_id(kind, space)
 
     # the first space owned by owner, or None
     def spaceOf(self, owner):

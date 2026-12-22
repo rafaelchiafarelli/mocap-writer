@@ -23,8 +23,9 @@ nothing → a neutral film root.
   draft and on the edited one, which adds scene `2.A`, changes scene `3`
   and adds the prop word `KEY` (`:109`, `:114`). Used by mocap-preprod's
   tests; checked here by `tests/test_fixture_film_tool.py`. The film's
-  bible, notes and shots are in its `workflow.sqlite` (film-database writer-storage/2), not
-  in `item.json` files: a reader of the old files needs
+  records (bible, notes, shots, scene index, front matter) are in its
+  `workflow.sqlite` (film-database writer-storage/2), not
+  in JSON files: a reader of the old files needs
   `mocap_contracts.db.snapshot` or `Database.export`.
 
 ## Key facts / gotchas
