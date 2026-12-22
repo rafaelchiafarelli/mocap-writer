@@ -462,8 +462,8 @@ Find props traced, from the menu to the files:
    scene: each run of capitalized words (`propwords.find_prop_words`) that
    is not a speaker, not a bible character and not marked "not a prop" is
    a link to a known prop, or a new prop with its scenes.
-3. The checklist shows known props ticked and new ones unticked; nothing
-   is written until OK.
+3. The checklist shows known and new props, all ticked (uncheck what is
+   not a prop); nothing is written until OK.
 4. For each new prop, `Bible.create` picks a free folder slug and, in
    one group of the film's database, takes the next `prop` number of the
    `w` space and adds the `BibleEntry` with its folder; the folder
