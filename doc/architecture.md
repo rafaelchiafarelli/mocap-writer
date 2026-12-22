@@ -252,7 +252,8 @@ Parts:
 - **Keys and mouse** — `OnKeyChar` looks the key up in the keyboard
   commands (`ConfigGlobal.commands`); a plain character goes to
   `sp.addCharCmd`. A click goes through the view mode's `pos2linecol` to a
-  line and column; double and triple clicks are counted by `ClickCounter`.
+  line and column; double and triple clicks are counted by `ClickCounter`;
+  a double click on annotated text opens that annotation instead.
   Files: `trelby/trelbyctrl.py`, `trelby/clicks.py`, `trelby/util.py`.
   Hands commands to the model.
 - **Painting** — `OnPaint` asks the view mode (draft, layout, side by

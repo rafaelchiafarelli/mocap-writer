@@ -1,7 +1,7 @@
 # tests — pytest suite for the screenplay model, import and reports
 
 **Role:** Unit tests that run without a display: they build `Screenplay`
-objects directly and never create the wx GUI. 514 tests.
+objects directly and never create the wx GUI. 521 tests.
 **Entry points:** `docker/test.sh [pytest args]` (the Mocap Studio way: runs
 `python -m pytest` in the `mocap-writer` image, `docker/test.sh:10-12`).
 **Inputs → Outputs:** `tests/fixtures/*` → pass/fail.
@@ -340,6 +340,12 @@ objects directly and never create the wx GUI. 514 tests.
   film-database safety/1: the database in the zip is whole while another
   process writes, at any size, not copied again when only opened, and a
   damaged one doesn't stop the copy.
+- `test_annotations_at_hand.py` — real-use/snags/1: Show annotations on
+  by default and kept in the window state (`GlobalData.stateVars`); on
+  fakes, which annotations a double click at a line and column opens (one,
+  two overlapping, none elsewhere, none hidden or without a film, a deleted
+  one not), and the frame editing one or listing several. The real double
+  click needs a display: checked by Rafael in the installed writer.
 - `test_storyboarder.py` — Script → Open in the storyboarder
   (mocap-studio storyboarder-ui shell/6): the command (the installed
   `.bat`, the film's root, `--cena` and the cursor's scene), started
