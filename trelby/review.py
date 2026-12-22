@@ -6,6 +6,7 @@
 # once per batch.
 
 import mocap_contracts as mc
+from mocap_contracts import film_tables as ft
 
 import trelby.bible as bible
 import trelby.bibleedit as bibleedit
@@ -117,11 +118,11 @@ def approve(b, entries):
 
 
 # the values of field in scene that a proposal replaced, from the film's
-# history (film-database writer-storage/2): the newest change of the item
-# that brought the proposal in, and with it the changes next to it (one id
-# after the other) by the same author on the same item, which hold its
-# save; the values the field had before them and not after. [] when there
-# were none (or the history does not have them).
+# history (writer-storage/2, 5): the newest change of the item that brought
+# the proposal in, with the changes next to it (one id after the other) by
+# the same author on the same item, its save: the values the field had
+# before and not after; else the newest file change from before the
+# database that brought it. [] when there were none.
 def previous(b, item, value):
     scene = value.scene if value.HasField("scene") else None
 
@@ -137,7 +138,7 @@ def previous(b, item, value):
     )
 
     if at is None:
-        return []
+        return _previousInFiles(hist, item, value, same)
 
     lo = hi = at
 
@@ -160,9 +161,30 @@ def previous(b, item, value):
     return old
 
 
+# the same from before the database: the newest file change of the item
+# (its whole item.json before and after) that brought the proposal in
+def _previousInFiles(hist, item, value, same):
+    for c, _b, _a in reversed(hist):
+        if c.table != ft.FILE or c.record != item.id or not c.HasField("after"):
+            continue
+
+        after = mc.from_json(mc.BibleItem, c.after)
+
+        if value not in list(after.values):
+            continue
+
+        before = mc.from_json(mc.BibleItem, c.before) if c.HasField("before") else None
+        old = [v for v in before.values if same(v)] if before else []
+
+        if value not in old:
+            return old
+
+    return []
+
+
 # a history row's record before or after the change, or None
 def _row(c, side):
-    if not c.HasField(side) or not hasattr(mc, c.table):
+    if c.table == ft.FILE or not c.HasField(side) or not hasattr(mc, c.table):
         return None
 
     return mc.from_json(getattr(mc, c.table), getattr(c, side))

@@ -1,7 +1,7 @@
 # tests — pytest suite for the screenplay model, import and reports
 
 **Role:** Unit tests that run without a display: they build `Screenplay`
-objects directly and never create the wx GUI. 503 tests.
+objects directly and never create the wx GUI. 502 tests.
 **Entry points:** `docker/test.sh [pytest args]` (the Mocap Studio way: runs
 `python -m pytest` in the `mocap-writer` image, `docker/test.sh:10-12`).
 **Inputs → Outputs:** `tests/fixtures/*` → pass/fail.
@@ -50,10 +50,13 @@ objects directly and never create the wx GUI. 503 tests.
   `applyPattern`; `warningText` for missing files, notices and both
   (bugs/editor/21). `RelinkDlg` needs a display: checked through the real
   window with stubbed dialogs (2026-10-28).
-- `test_changelog.py` — file-format/layout/5: create / update / delete
-  each log one `Change` line, an unchanged write none, bookkeeping and the
-  script none; revert of one author's changes, logged; a broken line is a
-  problem.
+- `test_changelog.py` — file-format/layout/5 in the database
+  (film-database writer-storage/5): create / update / delete each told
+  once, an unchanged save not, bookkeeping and the script not (no
+  `history/*.jsonl`); revert of one author's changes, itself told; a
+  film made in files with one logged change, converted: the review finds
+  the value the old proposal replaced, and the change made after the
+  conversion and the one from before it each revert.
 - `test_bible.py` — film-bible/contract/2 in the film's database
   (film-database writer-storage/2): round trip per map, child items,
   unknown field and wrong values refused, a folder renamed by hand as a

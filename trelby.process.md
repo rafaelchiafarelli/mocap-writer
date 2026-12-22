@@ -384,7 +384,7 @@ Baseline: Trelby 2.4.16.2 (`trelby/misc.py:21`) as forked into
   `trelby/trelbyctrl.py:337`, `Bible.renameScenes`), written as by
   `writer`, so the history has them (Rafael, 2026-10-30: records follow
   the save; an editor Undo changes only the script, a rewrite is taken back
-  in the change log; the bible's are in the database's history).
+  in the film's history, in its database).
 - **Save**: `fountain.generate(sp)` (`trelby/fountain.py:576`)
   writes unchanged elements, the title page and everything the editor does
   not show (boneyard, synopses, `##` sections, page breaks, blank lines)
@@ -542,7 +542,7 @@ Script → Sync to spec… (F5, toolbar) on a film's script
    **Accept** (`sync.accept`) writes the run's index as `last-sync.json`
    and stores the index in the film's database for the agents. A run not accepted
    can be repeated with the same changes. The sync files are built from
-   the script and are not in the change log (`Film.derived`).
+   the script and are not in the history.
 
 ## Stage 6 — import (`myimport`)
 

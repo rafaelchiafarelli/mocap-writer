@@ -64,14 +64,14 @@ Parts:
   for byte where nothing changed. Scene numbers are written as `#12.A#`.
   Files: `trelby/fountain.py`, `trelby/scenenumbers.py`. Hands the text of
   `script.fountain` to the disk, and the parsed source back to the model.
-- **Film root** — a folder with a `film.json` index: the parts of the
-  film, who owns each, the id spaces. Every write goes through it, so
-  ownership is checked and the change is logged. Files: `trelby/film.py`,
+- **Film root** — a folder with a `film.json` index (the parts of the
+  film, who owns each, the id spaces) and its database. Every write goes
+  through it, so ownership is checked and the change is in the history. Files: `trelby/film.py`,
   `trelby/relink.py`, `trelby/openfilms.py`. Hands the parts' paths to the
   records' modules, and missing files to the relink dialog.
 - **Records** — what the script does not hold: the bible (sets,
   characters, props, wardrobe), per-script settings, the front matter,
-  annotations, the change log, the scene index and sync files. Files:
+  annotations, the history, the scene index and sync files. Files:
   `trelby/bible.py`, `trelby/scriptsettings.py`, `trelby/frontmatter.py`,
   `trelby/annotations.py`, `trelby/sceneindex.py`, `trelby/sync.py`. Hands
   records read and written through mocap-contracts, in the film's
@@ -414,14 +414,14 @@ Parts:
   `trelby/bible.py`, `trelby/film.py`, `trelby/bibleedit.py`,
   `mocap_contracts/catalog/bible-v1.json`. Hands items and their scene
   links to the panel, the scene index and the review view.
-- **Change log** — every text write to a part other than the script and
-  the history appends a line to `history/<yyyy-mm>.jsonl` with the text
-  before and after. Files built from the script (scene index, sync) are
-  not logged. The bible's changes are told in the database's history
-  instead (`RecordChange`, one per record). Files: `trelby/film.py`,
-  `schema/Include/change.harpia`. Hands the history to `revert`; the
-  review view's reject reads the database's to put back the value a
-  proposal replaced.
+- **History** — the database tells every change of a record in
+  `RecordChange` (who, when, the record before and after), in the same
+  group as the change; the lines of the old `history/<yyyy-mm>.jsonl`
+  came in as changes of table `file`. What is built from the script
+  (scene index, sync) is left out. Files: `trelby/film.py`,
+  `trelby/history.py`, `schema/Include/film_tables.harpia`. Hands the
+  history to `revert`, which puts back either kind, and to the review
+  view's reject, which puts back the value a proposal replaced.
 - **Missing files** — a missing part or file is a `Problem` with a relink
   reference; `RelinkDlg` lets the creator search for it, and a found move
   is offered for the other missing files. A problem with nothing to search

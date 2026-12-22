@@ -22,7 +22,7 @@ done, no open bugs; autosave and film backups since 2026-12-20; next steps are i
 - Fountain as the native format, saved byte for byte where nothing changed.
 - Permanent scene numbers (`12`, `12.A`, `OMITTED`); records follow moved scenes.
 - PDF import of existing scripts into Fountain, with a report of doubtful spots.
-- A film is a folder of checked records (`mocap-contracts`, Harpia), with a change log.
+- A film is a folder with its database of checked records (`mocap-contracts`, Harpia), with their history.
 - The film bible: sets, characters, props and wardrobe, linked to scenes.
 - Annotations and shots kept outside the script text, anchored by scene and quote.
 - Sync to spec (F5): scene index and change sets for the pre-production agents.
@@ -57,7 +57,6 @@ written with the `mocap_contracts` package.
       <slug>/                    one bible item's folder: its photos, plans and child items
     sync/last-sync.json          the scene index of the last accepted sync
     sync/<time>-changes.json     one change set per Sync to spec
-  history/<yyyy-mm>.jsonl        the change log from before the database
   source/<file>                  the original of an imported script
   backups/<time>-<reason>.zip    copies of the film's text files, the last 200
 ```
@@ -67,7 +66,6 @@ written with the `mocap_contracts` package.
 | `script.fountain` | Save | any Fountain tool; the agents |
 | `workflow.sqlite` | bible panel edits, Find props / sets / characters, a review decision, annotations, settings and front matter (on save), the scene index (Sync to spec, then **Accept**) | the writer; the storyboarder; the agents (a copy, read only, `mocap_contracts.db.snapshot`) |
 | `bible/sync/<time>-changes.json` | every Sync to spec run, accepted or not | the agents |
-| `history/` | nothing now: the changes from before the database | Revert |
 
 **What a reader can count on:**
 

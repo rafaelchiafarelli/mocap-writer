@@ -167,10 +167,10 @@ Model and file format
   film problem and the script keeps the defaults,
   `trelby/scriptsettings.py:321-345`).
 - `film.py` — a film root (file-format/layout/1), no wx except the
-  version in `_origin` (`trelby/film.py:565`): `Film.open(root, owner)`
+  version in `_origin` (`trelby/film.py:473`): `Film.open(root, owner)`
   reads `film.json` through `mocap_contracts` and lists what is missing or
   invalid as `Problem(what, where, why)` in `film.problems`
-  (`trelby/film.py:109`); a missing or invalid `film.json` raises
+  (`trelby/film.py:108`); a missing or invalid `film.json` raises
   `FilmError`, naming the path and the broken field, and so does a film
   not marked as kept in its database, an older writer's, naming the
   command that converts it (the writer keeps no file storage). `Film.create(root,
@@ -180,39 +180,37 @@ Model and file format
   front matter parts name where those records were kept in files, their
   records are now in the database), the `w` space, the folder parts and
   the film's database, `film.json` marked as kept in it (`storage`
-  `DATABASE`, `trelby/film.py:145`). The film opens its `workflow.sqlite`
+  `DATABASE`, `trelby/film.py:144`). The film opens its `workflow.sqlite`
   into `film.db`, as the writer (an agent's film: as the agents); a
   missing file, one on the other system's disk, a newer one or a busy one
-  is a `FilmError` (`_openDatabase`, `trelby/film.py:549`); `close()`
-  closes it (`trelby/film.py:222`). Every record of the writer is in it
+  is a `FilmError` (`_openDatabase`, `trelby/film.py:457`); `close()`
+  closes it (`trelby/film.py:221`). Every record of the writer is in it
   (film-database writer-storage): `replaceRows(old, new, by)` turns the
   records as last read into new ones, table by table (`TABLES`), in one
-  group (`trelby/film.py:189`); `document(name)` / `saveDocument(name,
+  group (`trelby/film.py:188`); `document(name)` / `saveDocument(name,
   text, by)` read and write a `FilmDocument` (script settings, front
-  matter; nothing written when unchanged, `trelby/film.py:200-219`).
+  matter; nothing written when unchanged, `trelby/film.py:199-218`).
   `partOf` / `ownerOf` (prefix by segment, `film.json` → writer,
-  `ids/<code>.json` → its space's owner, `trelby/film.py:293-323`);
+  `ids/<code>.json` → its space's owner, `trelby/film.py:292-322`);
   `writeText` (atomic, through a temp file) and `deleteFile` refuse with
   `OwnerError` a path this program does not own (`checkWrite`,
-  `trelby/film.py:329`). Every `writeText` / `deleteFile` of a text
-  record in a part other than the script and the history appends a
-  `Change` (time, `by`, path, record id, op, before, after) to
-  `history/<yyyy-mm>.jsonl` when this program owns the history
-  (file-format/layout/5, `logs` / `log`, `trelby/film.py:385-447`), except
-  the files built from the script (`derived`: the bible part's
-  `scene-index.json` and `sync/`, `trelby/film.py:399`); an
-  unchanged write logs nothing; `changes(by)` reads the log, oldest
-  first (`trelby/film.py:450`); `revert(changes, by)` puts records back,
-  newest first, and is itself logged (`trelby/film.py:476`).
+  `trelby/film.py:328`); they tell nothing in the history: the files the
+  writer still writes are no records (`trelby/film.py:351`). The history
+  is the database's (`RecordChange`, file-format/layout/5 and
+  film-database writer-storage/5): `changes(by)` lists it, oldest first,
+  a record's changes and the file changes from before the database
+  (table `file`) alike (`trelby/film.py:377`); `revert(changes, by)` puts
+  them back, newest first, in one group, itself in the history
+  (`trelby/film.py:386`; the records of each change from `history.rows`).
   `newId(kind, space)` takes the database's counter of the space (two
-  programs never get the same id, `trelby/film.py:494`); `addSpace(code, owner, path)`
+  programs never get the same id, `trelby/film.py:402`); `addSpace(code, owner, path)`
   adds an agent's space and its `proposals-<code>` part, checked by the
-  contract before anything is written (`trelby/film.py:513`);
-  `problemsText(problems)`, the problems as text (`trelby/film.py:537`);
+  contract before anything is written (`trelby/film.py:421`);
+  `problemsText(problems)`, the problems as text (`trelby/film.py:445`);
   a missing part's `Problem` carries a `relink.Ref` (`partRef`,
-  `trelby/film.py:231`) whose `apply` saves the new path in `film.json`
-  (`setPartPath`, `trelby/film.py:252`); `addPart(name, rel)` adds a
-  part, checked by the contract, its folder made (`trelby/film.py:266`).
+  `trelby/film.py:230`) whose `apply` saves the new path in `film.json`
+  (`setPartPath`, `trelby/film.py:251`); `addPart(name, rel)` adds a
+  part, checked by the contract, its folder made (`trelby/film.py:265`).
 - `sceneindex.py` — the scene index for the mocap-preprod agents
   (preprod-link/contract/1), no wx: `build(sp, b)` → a
   `mocap_contracts.SceneIndex` (`trelby/sceneindex.py:166`): the script's
@@ -266,17 +264,27 @@ Model and file format
   `queue(b, changes)` → `Entry(item, value, why)` for every value in
   state proposal or TBD and, with a change set, every value
   `sync.affected` lists (`needs review`), once each, by scene with the
-  item-level values last (`trelby/review.py:53`); `latestChanges(film)`
+  item-level values last (`trelby/review.py:54`); `latestChanges(film)`
   (the newest `<bible part>/sync/*-changes.json`); `appliesTo` (an
   item-level value's scenes: all of its item's); `approve` (creator-approved,
   source kept; a needs-review value keeps its state), `reject` (the value
   removed and the one it replaced put back, found in the database's
   history by `previous`: the newest change of the item that brought the
   proposal in and the changes next to it by the same author on the same
-  item, `trelby/review.py:125`; the contract holds one value per
+  item, else the newest file change from before the database that did,
+  `trelby/review.py:126`; the contract holds one value per
   field and scene, so a proposal replaces the value), `edit` (the
   creator's text, creator-approved); each item written once per batch,
   put back if the contract refuses it (`_apply`).
+- `history.py` — the film's history read back into records
+  (film-database writer-storage/5), no wx: `rows(film, c)` → (the records
+  a change touched as they are now, as they were before it): a record's
+  change by its table and key; a file change from before the database by
+  the file's kind (`fileKind`: a bible `item.json`, an annotation, the
+  not-props words, the settings or front matter document); a bible item
+  keeps its folder of now and a shot's picture what the storyboard set;
+  another program's table or a file that was no record gives nothing
+  (`trelby/history.py:27`).
 - `reviewdlg.py` — `ReviewDlg` (`trelby/reviewdlg.py:15`), modeless: one
   list (scene or `all: 1, 3`, item, field, value, why, source); A
   approves, R rejects (after asking), E or Enter edits, Ctrl+A selects
@@ -843,7 +851,7 @@ Data and folders
   (e.g. `trelby/trelbyctrl.py:1`).
 - A missing file part other than the script (the settings, the front
   matter: their records are in the database now) is not a problem on
-  open (`trelby/film.py:124-128`). Missing folder parts and the script
+  open (`trelby/film.py:123-127`). Missing folder parts and the script
   are. The id counters are the database's (`FilmCounter`); an
   `ids/<code>.json` left by an older writer is not read.
 - A bible item's rename or move is told in the database's history as its
@@ -854,14 +862,18 @@ Data and folders
   takes the changes next to each other by one author on one item as one
   save, so two proposals in a row by the same agent on the same field
   count as one, and rejecting the second puts back the value from before
-  the first (`trelby/review.py:125`).
+  the first (`trelby/review.py:126`).
 - The writer's records are all in the database (film-database
   writer-storage/4); what it still writes as files is the script, the
   sync files (`bible/sync/`, the agents read them), `film.json`, an
-  imported source and the backups. `history/*.jsonl` is written only for
-  those that are logged, which none is now: it holds the changes from
-  before the database, and `Film.changes` still reads only it (until
-  writer-storage/5).
+  imported source and the backups. `history/*.jsonl` is no longer written
+  nor read: the converter brought its lines into the database's history
+  (table `file`), which is where `Film.changes` reads them.
+- Reverting a file change from before the database puts back the whole
+  record the file held (a bible item with its values and links, an
+  annotation, a settings record): changes made to that record after the
+  file change and not reverted first are undone with it
+  (`history.rows`, `trelby/history.py:27`).
 - `BibleForm` is rebuilt without `Freeze()`: GTK aborts
   (`gtk_text_btree_find_line_top`) when multi-line text controls are made
   in a frozen window (found 2026-10-28). While it rebuilds, `building`
@@ -880,10 +892,9 @@ Data and folders
   every paint while annotations are shown, and every save of the film's
   script. Edits made with annotations hidden are caught up at the save,
   from the last text each anchor saw.
-- The change log holds text only: `film.json`, the id counters, the
-  script (saved by `MyCtrl.saveFile`, not through `Film`) and binary files
-  are not logged; an agent's own writes are not logged either (it does
-  not own `history/`).
+- The history leaves out `film.json`, the id counters, the scene index
+  (built from the script), the script (saved by `MyCtrl.saveFile`, not
+  through `Film`) and binary files.
 
 ## Touchpoints
 - Called by: `../trelby.py`; `../tests/` (through `tests/u.py`).
