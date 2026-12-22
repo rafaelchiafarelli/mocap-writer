@@ -286,6 +286,15 @@ class BibleForm(wx.ScrolledWindow):
 
             return None
 
+    # the item was saved by another program (writer-storage/6): every row
+    # shows its value again, except the one being typed in
+    def liveRefresh(self):
+        focus = wx.Window.FindFocus()
+
+        for name, (ctrl, _b, _g) in list(self.rows.items()):
+            if ctrl is not focus:
+                self.refreshRow(name)
+
     def refreshRow(self, name):
         ctrl, sbtn, g = self.rows[name]
         scene = self.sceneOf(name)

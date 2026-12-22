@@ -1,7 +1,7 @@
 # tests — pytest suite for the screenplay model, import and reports
 
 **Role:** Unit tests that run without a display: they build `Screenplay`
-objects directly and never create the wx GUI. 500 tests.
+objects directly and never create the wx GUI. 508 tests.
 **Entry points:** `docker/test.sh [pytest args]` (the Mocap Studio way: runs
 `python -m pytest` in the `mocap-writer` image, `docker/test.sh:10-12`).
 **Inputs → Outputs:** `tests/fixtures/*` → pass/fail.
@@ -14,7 +14,9 @@ objects directly and never create the wx GUI. 500 tests.
   the `.sconf` of the same name, `tests/u.py:45`), `withOldEnding(sp)`
   (puts back the ending `test.trelby` had and Fountain cannot hold: "Very."
   as its own dialogue, two empty Actions, "Very"; `tests/u.py:69`),
-  `loadString(s)` (Fountain text), `fixtureFilePath` (`tests/u.py:36`).
+  `loadString(s)` (Fountain text), `fixtureFilePath` (`tests/u.py:36`),
+  `writes(b)` (a list of the bible's writes from then on, one per group,
+  `tests/u.py:85`).
 - `__init__.py` — empty; makes `tests.u` importable.
 - Editing commands on `tests/fixtures/test.fountain`:
   - `test_addchar.py` — typing a space / non-breaking space at the end of
@@ -32,7 +34,9 @@ objects directly and never create the wx GUI. 500 tests.
 - `test_validate.py` — `Screenplay._validate` catches each invariant
   violation; also loads the translations (`tests/test_validate.py:3-5`).
 - `test_film.py` — file-format/layout/1: a new film's `film.json`, ids
-  per kind and per space, ownership refusals, the invalid `film.json`
+  per kind and per space from the database's counters (no `ids/`),
+  ownership refusals, a film of an older writer in files (the
+  `film-v1` fixture) refused naming the converter, the invalid `film.json`
   fixtures of `mocap-contracts` (`fixtures/film-v1/invalid/`) refused
   naming their field, a film with parts deleted opening with its problems,
   `problemsText`, a new film's `front-matter` part not written yet and no
@@ -46,16 +50,28 @@ objects directly and never create the wx GUI. 500 tests.
   `applyPattern`; `warningText` for missing files, notices and both
   (bugs/editor/21). `RelinkDlg` needs a display: checked through the real
   window with stubbed dialogs (2026-10-28).
-- `test_changelog.py` — file-format/layout/5: create / update / delete
-  each log one `Change` line, an unchanged write none, bookkeeping and the
-  script none; revert of one author's changes, logged; a broken line is a
-  problem.
-- `test_bible.py` — film-bible/contract/2: round trip per map, child
-  items, unknown field and wrong values refused, an item found by id after
-  its folder was renamed by hand, rename / move / delete, slug clashes,
-  files copied in and a missing one relinked, approving a proposal,
-  links, invalid and misplaced items as problems, the `mocap-contracts`
-  `bible-v1` fixture, the change log. The bible panel needs a display:
+- `test_changelog.py` — file-format/layout/5 in the database
+  (film-database writer-storage/5): create / update / delete each told
+  once, an unchanged save not, bookkeeping and the script not (no
+  `history/*.jsonl`); revert of one author's changes, itself told; a
+  film made in files with one logged change, converted: the review finds
+  the value the old proposal replaced, and the change made after the
+  conversion and the one from before it each revert.
+- `test_bible.py` — film-bible/contract/2 in the film's database
+  (film-database writer-storage/2): round trip per map, child items,
+  unknown field and wrong values refused, a folder renamed by hand as a
+  problem that relinks (children follow), rename / move / delete, slug
+  clashes, files copied in and a missing one relinked, approving a
+  proposal, links, orphan / looping / loose records as problems, a film
+  in files has no bible, a missing database does not open, the
+  `mocap-contracts` `bible-v1` fixture put in the database, the
+  database's history with its authors, saves merged with the
+  storyboarder's (writer-storage/6: a value it changed stays when the
+  writer saves another, the same value changed in both asks, `theirs`
+  keeps its value, `refresh` reads its change into the same item),
+  and an edited film that
+  exports back to the old writer's `item.json` and `not-props.json`.
+  `put` writes records straight into the database, as another program. The bible panel needs a display:
   checked through the real window (tree, New, Rename, move, View → Bible,
   2026-10-28).
 - `test_bibleedit.py` — film-bible/maps/1-4: every catalog field of each
@@ -69,13 +85,15 @@ objects directly and never create the wx GUI. 500 tests.
   neutral script's index without a bible (speakers, a speaker named in
   Action, prop words, pages and lines); set, character and prop ids from
   the bible, unknown names kept as written; "not a prop" words left out;
-  the same script twice → the same file, not logged; an edit changes only
+  the same script twice → the same index in the database, not in the
+  history; an edit changes only
   its scene's hash.
 - `test_changeset.py` — preprod-link/contract/2: identical indexes →
   no change; a first sync → every scene added; one test per change type;
   a moved and edited scene reports both.
 - `test_sync.py` — preprod-link/sync/1: a first run reports every scene
-  added and writes only the change set; accept then run again → empty; a
+  added and writes only the change set; accept then run again → empty,
+  the index in the database; a
   run not accepted repeats the same changes; the sync files are not
   logged and the bible opens with no problem; sync/2's change lines and
   their grouping by scene, a set link named; sync/3: a renamed character
@@ -97,11 +115,12 @@ objects directly and never create the wx GUI. 500 tests.
   needs a display: checked through the real window (2026-10-31).
 - `test_fixture_film_tool.py` — `tools/make_fixture_film.py` builds a
   film whose scene index lists `1`, `2`, `2.A`, `3`, with two change sets,
-  the last one's `to_hash` matching the index, and eight bible items.
-- `test_frontmatter.py` — front-matter/record/1: a film without the file
-  has an empty front matter; save → load round trip, an unchanged save
-  writes nothing, the change log has the write; an invalid file is a
-  problem; an older film gets the part on first save; title/1: record →
+  the last one's `to_hash` matching the index read from its database,
+  and eight bible items there.
+- `test_frontmatter.py` — front-matter/record/1: a film without the
+  record has an empty front matter; save → load round trip, an unchanged
+  save writes nothing, the database's history has the write; the
+  database never stores an invalid one; title/1: record →
   block, block → record, a film opened with a block and no record keeps
   it, the save writes the block from the record; print/1: the overview
   page (cast, sets with children, acts with pages and scenes), the pitch
@@ -144,8 +163,8 @@ objects directly and never create the wx GUI. 500 tests.
   settings changed → record → reopened equal (title layout included); a
   title page edited elsewhere opens from Fountain with a problem; out of
   range refused; the film round trip with the script text unchanged and
-  the record in the change log; an invalid record or none keeps the
-  defaults. The menu path checked through the real window (2026-10-30).
+  the record in the database's history; an invalid record is never
+  stored, and none keeps the defaults. The menu path checked through the real window (2026-10-30).
 - `test_scenes_moves.py` — fountain-native/scenes/5: a cut-and-pasted
   scene found as moved on save, an edited one not, Renumber all composed
   with a move, undo takes the pending moves back, the bible records follow
@@ -157,7 +176,11 @@ objects directly and never create the wx GUI. 500 tests.
   the quote deleted (to its element), the element deleted (to its scene),
   the script edited elsewhere (found again or unattached), a scene gone
   then its OMITTED heading, the `.fountain` never touched, flush, shot
-  numbers never reused, renamed scenes, the anchor of a selection. The
+  numbers never reused, renamed scenes, the anchor of a selection; in the
+  database (writer-storage/3): no files, the history by author, and a
+  shot whose order, pose and lens the storyboarder changed keeps them
+  when the writer saves its text and size; a size changed in both asks,
+  and `refresh` reads the storyboarder's shot (writer-storage/6). The
   menus, painting and save checked through the real window (2026-10-30).
 - `test_acts.py` — acts (story-structure/acts): the Act break is not in
   the PDF, the text after it moves up, the pagination still counts it,
@@ -281,10 +304,12 @@ objects directly and never create the wx GUI. 500 tests.
   stays untitled and modified; an unreadable one changes nothing; other
   formats are picked by their extension in any case.
 - `test_openfilms.py` — bugs/editor/20: two films open, each script
-  finds its own film, a root opened again replaced; tab switches (fake
+  finds its own film, a root opened again replaced (its database closed); tab switches (fake
   frame) show each tab's film, bible and annotations, and a script of no
   film none; a save of a tab that is not the current one renames its own
-  film's records only. The real window checked with copies of two films
+  film's records only; the window's conflict question reaches each film's
+  bible and annotations and `OpenFilm.refresh` tells what another program
+  saved (writer-storage/6). The real window checked with copies of two films
   (2026-10-31).
 - `test_autosave.py` — safe-writing/autosave/1: a copy's name per
   script (same name, other folder: another copy), untitled keys; write

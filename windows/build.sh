@@ -38,6 +38,11 @@ if ! ./mocap-writer/check.exe "$(wslpath -w "$build/check")" >&2; then
     echo "the built program does not work" >&2
     exit 1
 fi
-rm mocap-writer/check.exe
+# Windows may hold check.exe for a moment after it exits
+for _ in 1 2 3 4 5 6 7 8 9 10; do
+    rm -f mocap-writer/check.exe 2>/dev/null && [ ! -e mocap-writer/check.exe ] && break
+    sleep 1
+done
+[ ! -e mocap-writer/check.exe ] || { echo "check.exe is still held by Windows" >&2; exit 1; }
 mv "$checked" "$build/dist"
 echo "$build/dist/mocap-writer"
