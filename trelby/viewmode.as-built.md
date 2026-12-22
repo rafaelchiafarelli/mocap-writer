@@ -3,7 +3,7 @@
 `trelby/viewmode.py` (643 lines) decides where each script line is drawn on
 screen and which line/column a mouse position points at. There are three
 modes; the active one is `GlobalData.vm`, chosen by
-`GlobalData.setViewMode` (`trelby/globaldata.py:106`) and saved in the
+`GlobalData.setViewMode` (`trelby/globaldata.py:117`) and saved in the
 `state` file as `ViewMode` 0–2. `MyCtrl` calls it for painting, scrolling,
 paging and hit testing; it draws nothing itself except in `drawTexts`.
 
@@ -106,10 +106,10 @@ Returns `(texts, dpages)` (`trelby/viewmode.py:109-122`):
   returns.
 - **A new view mode**: subclass `ViewMode`, implement the seven methods,
   add a `VIEWMODE_*` constant and instance in `GlobalData`
-  (`trelby/globaldata.py:25-29`, `trelby/globaldata.py:79-83`), a menu item
+  (`trelby/globaldata.py:25-29`, `trelby/globaldata.py:90-94`), a menu item
   and handler in `MyFrame` (`trelby/trelbyframe.py:173-185`,
-  `trelby/trelbyframe.py:1685-1721`), and widen the `ViewMode` range in
-  `GlobalData` (`trelby/globaldata.py:62-68`).
+  `trelby/trelbyframe.py:1696-1732`), and widen the `ViewMode` range in
+  `GlobalData` (`trelby/globaldata.py:47-53`).
 
 ## Gotchas
 

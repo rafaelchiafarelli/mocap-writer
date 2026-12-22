@@ -639,12 +639,14 @@ class BiblePanel(wx.Panel):
         choices += [
             _("New prop %s (scenes %s)") % (run, ", ".join(nums)) for run, nums in news
         ]
+        # everything checked: capitals are written to be props
+        # (real-use/snags/2), unchecking is the exception
         sel = self.choose(
             _("Find props"),
-            _("Capitalized words in Action. A new prop is made only if you check it.")
+            _("Capitalized words in Action. Uncheck what is not a prop.")
             + self.noteUnnumbered(sp),
             choices,
-            list(range(len(links))),
+            list(range(len(choices))),
         )
 
         if sel is None:

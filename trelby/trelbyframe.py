@@ -84,7 +84,7 @@ class MyFrame(wx.Frame):
         # annotations.Annotations, or None; shown on the script when
         # showAnnotations
         self.annotations = None
-        self.showAnnotations = False
+        self.showAnnotations = gd.showAnnotations
 
         # called with no arguments when self.film changes (the bible panel)
         self.filmListeners = []
@@ -194,6 +194,7 @@ class MyFrame(wx.Frame):
         )
         viewMenu.AppendCheckItem(ID_VIEW_DARK_THEME, "(&T) " + _("Dark theme"))
         viewMenu.Check(ID_VIEW_DARK_THEME, gd.cfgGl.theme == config.THEME_DARK)
+        viewMenu.Check(ID_VIEW_ANNOTATIONS, self.showAnnotations)
         viewMenu.Append(ID_VIEW_FULL_SCREEN, "(&F) " + _("Fullscreen") + "\tF11")
 
         scriptMenu = wx.Menu()
@@ -1130,6 +1131,7 @@ class MyFrame(wx.Frame):
 
     def OnViewAnnotations(self, event=None):
         self.showAnnotations = self.menuBar.IsChecked(ID_VIEW_ANNOTATIONS)
+        self.gd.showAnnotations = self.showAnnotations
         self.panel.ctrl.updateScreen()
 
     # Script -> Sync to spec (preprod-link/sync/2): the saved script's scene
@@ -1262,6 +1264,15 @@ class MyFrame(wx.Frame):
                 wx.MessageBox(str(e), _("Annotations"), wx.OK, self)
 
         dlg.Destroy()
+
+    # a double click on text annotations mark (real-use/snags/1): one is
+    # edited at once, several are listed as Annotations here
+    def annotationsClicked(self, ids):
+        if len(ids) == 1:
+            self.editAnnotation(ids[0])
+            self.panel.ctrl.updateScreen()
+        else:
+            self.annotationList(_("Annotations here"), ids, False)
 
     # the list of annotations and what the creator does with one
     def annotationList(self, title, ids, canAttach):
