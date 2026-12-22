@@ -1,6 +1,6 @@
 # trelby — the application package: screenplay model, wx editor, import/export, reports
 
-**Role:** All of Trelby's code. One flat package of 77 modules: the
+**Role:** All of Trelby's code. One flat package of 92 modules: the
 screenplay model (`screenplay`, `line`, `undo`), the native Fountain format
 (`fountain`), configuration (`config`,
 `mypickle`), the wx editor (`trelbyframe` → `trelbypanel` → `trelbyctrl`,
@@ -301,6 +301,16 @@ Model and file format
   conflicts, choice)` puts `mine` or `theirs` in; `describe(row)` names a
   record for the question; `Conflict(what, conflicts)` when nobody can
   be asked.
+- `storyboarder.py` — Script → Open in the storyboarder (mocap-studio
+  storyboarder-ui shell/6), no wx: `bat()` →
+  `%LOCALAPPDATA%\mocap-storyboard-dev\storyboarder.bat` (None off
+  Windows), which mocap-storyboard's `windows/install.sh` writes;
+  `sceneAt(sp)` (the cursor's scene number, `biblelinks.sceneAt`);
+  `command(root, scene)` (`<bat> <film root> [--cena <scene>]`);
+  `missing()` (not installed: says where it comes from); `start(root,
+  scene)` starts it without waiting, no console, and returns None or why
+  not (`trelby/storyboarder.py:50`). The storyboarder itself brings a
+  window already showing the film forward.
 - `reviewdlg.py` — `ReviewDlg` (`trelby/reviewdlg.py:15`), modeless: one
   list (scene or `all: 1, 3`, item, field, value, why, source); A
   approves, R rejects (after asking), E or Enter edits, Ctrl+A selects
@@ -571,20 +581,20 @@ Application and editor (wx)
 - `trelbyframe.py` — `MyFrame`: menus, toolbar, tabs, status area;
   `On<Command>` handlers for every menu item, mostly forwarding to the
   current `MyCtrl`; open/import into a tab; exit, whose Save saves every modified tab and
-  stops if one stays unsaved (`saveAll`, `trelby/trelbyframe.py:1866`).
+  stops if one stays unsaved (`saveAll`, `trelby/trelbyframe.py:1884`).
   File → Import (`OnImportScript`: with a film open, into this film, into
   a new folder or just open it) and Import into film… (`OnImportIntoFilm`,
   `importIntoNewFilm`: import, New film, the imported title page into its front matter (`frontmatter.syncTitle`), the script saved, the original
-  copied into `source/`, `trelby/trelbyframe.py:1468`, then the bible
+  copied into `source/`, `trelby/trelbyframe.py:1486`, then the bible
   review with new items ticked and the import report, `reviewImport`,
-  `trelby/trelbyframe.py:1515`;
+  `trelby/trelbyframe.py:1533`;
   into this film: the review over the film's bible, new items without
   scenes);
   File → New film… / Open film… (`OnNewFilm`, `OnOpenFilm`,
-  `trelby/trelbyframe.py:1001-1038`); every open film in `openFilms`, and
+  `trelby/trelbyframe.py:1004-1041`); every open film in `openFilms`, and
   the current tab's film `film` (`showFilm` on a tab switch and on the
   current tab's file change, `filmOf`, `scriptFileChanged`,
-  `trelby/trelbyframe.py:971-998`, bugs/editor/20), with
+  `trelby/trelbyframe.py:974-1001`, bugs/editor/20), with
   `filmListeners` (file-format/layout/4, `trelby.process.md` Stage 5), its
   `bible`, and the bible panel in `splitter` with View → Bible
   (`showBible`, film-bible/tree/1, `trelby.process.md` Stage 1); its
@@ -592,41 +602,44 @@ Application and editor (wx)
   Annotations here…, Unattached annotations…, Sync to spec… (F5, also a
   toolbar button: the film's script only; an unsaved script is saved
   first, after asking; then `sync.run` and the `SyncDlg`, `OnSyncToSpec`,
-  `trelby/trelbyframe.py:1134`), Review proposals… (`ReviewDlg` over the
+  `trelby/trelbyframe.py:1137`), Review proposals… (`ReviewDlg` over the
   film's bible and its latest change set, `OnReview`,
-  `trelby/trelbyframe.py:1175`) (`OnAnnotate`,
-  `trelby/trelbyframe.py:1189`, `OnAnnotationsHere`,
-  `OnAnnotationsUnattached`, `trelby/trelbyframe.py:1302-1330`); on Open
+  `trelby/trelbyframe.py:1178`), Open in the storyboarder (the film's
+  root and the cursor's scene to `storyboarder.start`, not waiting; a
+  script of no film or a storyboarder not installed is said,
+  `OnStoryboarder`, `trelby/trelbyframe.py:1307`) (`OnAnnotate`,
+  `trelby/trelbyframe.py:1192`, `OnAnnotationsHere`,
+  `OnAnnotationsUnattached`, `trelby/trelbyframe.py:1320-1348`); on Open
   film the annotations whose text is gone join the film's problems
-  (`listUnattached`, `trelby/trelbyframe.py:1100`).
+  (`listUnattached`, `trelby/trelbyframe.py:1103`).
   View → Dark theme is a check item kept in step with the theme
-  (`updateThemeMenu`, `trelby/trelbyframe.py:1661-1665`, called from
+  (`updateThemeMenu`, `trelby/trelbyframe.py:1679-1683`, called from
   `MyCtrl.applyGlobalCfg`).
   Autosave (safe-writing/autosave/1): `autosaveTimer`, a `wx.Timer` of
-  `AutosaveMinutes` (not started at 0, `trelby/trelbyframe.py:523`), runs
-  `autosaveAll` (`trelby/trelbyframe.py:682`): a recovery copy
+  `AutosaveMinutes` (not started at 0, `trelby/trelbyframe.py:526`), runs
+  `autosaveAll` (`trelby/trelbyframe.py:685`): a recovery copy
   (`autosave.write`) of every modified tab, the copy of every unmodified
   one cleared; the result, `autosaved hh:mm` or `autosave failed: …`, is
   `autosaveNote`, shown in the title bar after the script's name by
-  `setTitle` (`trelby/trelbyframe.py:576`), never a dialog. A clean exit
-  clears every tab's copy (`trelby/trelbyframe.py:1899`).
-  `offerUntitledRecovery(ask)` (`trelby/trelbyframe.py:788`), called at
+  `setTitle` (`trelby/trelbyframe.py:579`), never a dialog. A clean exit
+  clears every tab's copy (`trelby/trelbyframe.py:1917`).
+  `offerUntitledRecovery(ask)` (`trelby/trelbyframe.py:791`), called at
   start: the untitled copies a crashed run left, after one question, each
   in a new tab that takes its key, or deleted
   (safe-writing/autosave/2).
   Film copies (safe-writing/backups/2): `backupFilm(f, reason, wait)`
-  (`trelby/trelbyframe.py:597`), on Open film before anything else touches
-  the film (`wait`, `trelby/trelbyframe.py:1054`) and after a save of the
+  (`trelby/trelbyframe.py:600`), on Open film before anything else touches
+  the film (`wait`, `trelby/trelbyframe.py:1057`) and after a save of the
   film's script, in a thread that an exit waits for; `backupDone` puts
   `backup hh:mm` or `backup failed: …` in the title bar
-  (`trelby/trelbyframe.py:621`).
+  (`trelby/trelbyframe.py:624`).
   Live (film-database writer-storage/6): `liveTimer`, every `LIVE_MS`
-  (2 s, `trelby/trelbyframe.py:531`), runs `OnLiveTimer`
-  (`trelby/trelbyframe.py:640`): every open film reads what another
+  (2 s, `trelby/trelbyframe.py:534`), runs `OnLiveTimer`
+  (`trelby/trelbyframe.py:643`): every open film reads what another
   program saved (`OpenFilm.refresh`; a film that fails, e.g. busy, is
   looked at next time); for the current film the bible panel follows
   (`liveRefresh`) and the script is repainted when an annotation changed.
-  `askConflict(what, conflicts)` (`trelby/trelbyframe.py:655`), given to
+  `askConflict(what, conflicts)` (`trelby/trelbyframe.py:658`), given to
   `OpenFilms`, lists each value both programs changed (yours / the
   storyboard's) and asks Keep mine / Keep the storyboard's.
 - `trelbypanel.py` — `MyPanel`: one tab = `MyCtrl` with a horizontal
@@ -694,8 +707,8 @@ Application and editor (wx)
   Detail: [viewmode.as-built.md](viewmode.as-built.md).
 - `ids.py` — wx menu ids (`ID_FILE_NEW_FILM`, `ID_FILE_OPEN_FILM`,
   `ID_VIEW_BIBLE`, `ID_VIEW_ANNOTATIONS`, `ID_SCRIPT_ANNOTATE...`,
-  `ID_SCRIPT_SYNC`, `ID_SCRIPT_REVIEW` for the film) and `idToLTMap` (right-click "Element type" ids →
-  line types, `trelby/ids.py:93`).
+  `ID_SCRIPT_SYNC`, `ID_SCRIPT_REVIEW`, `ID_SCRIPT_STORYBOARDER` for the film) and `idToLTMap` (right-click "Element type" ids →
+  line types, `trelby/ids.py:94`).
 - `misc.py` — platform flags, `progPath` / `confPath` (`misc.init`,
   `trelby/misc.py:24`), `version` (`trelby/misc.py:21`), and shared widgets:
   `MyTabCtrl` (tab bar, `trelby/misc.py:320`), `MyStatus` (status area
@@ -886,12 +899,12 @@ Data and folders
   (`manual.py`); nothing builds `trelby/manual.html` any more, and
   `dict_en.dat` / `names.txt` are read uncompressed
   (`loadMaybeCompressedFile`, `trelby/util.py:1048-1057`).
-- The toolbar (vertical, `trelby/trelbyframe.py:269`) has no GTK
+- The toolbar (vertical, `trelby/trelbyframe.py:271`) has no GTK
   tooltips: GTK placed them by screen position, partly off-screen on
   WSLg, where the window's X position lies on no monitor (seen
   2026-10-31). Its tips are kept in `toolTips` and shown by `OnToolEnter`
   in `toolTipPanel`, a panel inside the window right of the tool, level
-  with the mouse (`trelby/trelbyframe.py:365`, `trelby/trelbyframe.py:864`;
+  with the mouse (`trelby/trelbyframe.py:367`, `trelby/trelbyframe.py:867`;
   bugs/editor/3, confirmed by Rafael 2026-10-31).
 - Most source files are UTF-8 even where the header says `iso-8859-1`
   (e.g. `trelby/trelbyctrl.py:1`).
