@@ -490,7 +490,8 @@ class BiblePanel(wx.Panel):
         ]
 
     # import-to-film/flow/2: sets, characters and props in one review; new
-    # items unticked, as in the other From script commands
+    # items unticked, as in Link scenes to sets and Find characters (Find
+    # props ticks them, real-use/snags/2)
     def OnReviewAll(self, event=None):
         import trelby.biblereviewdlg as biblereviewdlg
 

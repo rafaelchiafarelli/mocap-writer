@@ -37,3 +37,4 @@ installed writer.
 - `MyCtrl.annotationsClicked` (the double click, through `Annotations.at`, already used by the hover text) and `MyFrame.annotationsClicked` (one: Edit; several: Annotations here, without Attach).
 - Docs: `trelby.process.md`, `trelby/CLAUDE.md`, `trelby/trelbyctrl.as-built.md`, `tests/CLAUDE.md`, both architecture pages. The cheat sheet lists no mouse actions, so it is unchanged.
 - Tests: Docker 521 passed; Windows 520 passed, 1 skipped. The real double click is for Rafael in the installed writer.
+- In the installed writer 2026.12.22.3 since 2026-12-22; Rafael has not reported on the double click yet.
