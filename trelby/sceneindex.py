@@ -8,6 +8,7 @@ import hashlib
 import re
 
 import mocap_contracts as mc
+from mocap_contracts import film_tables as ft
 
 import trelby.biblelinks as biblelinks
 import trelby.fountain as fountain
@@ -181,16 +182,26 @@ def build(sp, b):
     return idx
 
 
-# the index's path relative to the film root, or None without a bible part
-def path(film):
-    p = film.part("bible")
+# the accepted index in the film's database (ScriptState and its
+# ScriptScenes, film-database writer-storage/4), or None
+def read(film):
+    db = film.database()
+    state = db.script_state.read(ft.SCRIPT)
 
-    return p.path.rstrip("/") + "/" + FILE if p else None
+    return ft.join_index(state, db.scenes.list()) if state is not None else None
+
+
+# put index into the film's database, only the scenes that changed; built
+# from the script, so not in the history
+def store(film, index):
+    db = film.database()
+    old = db.script_state.list() + db.scenes.list()
+    film.replaceRows(old, ft.split_index(index), "writer")
 
 
 # write the index of sp into the film; returns its text
 def write(film, b, sp):
-    text = mc.to_json(build(sp, b))
-    film.writeText(path(film), text, "writer")
+    idx = build(sp, b)
+    store(film, idx)
 
-    return text
+    return mc.to_json(idx)

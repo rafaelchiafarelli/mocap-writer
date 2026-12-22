@@ -208,3 +208,114 @@ def test_the_anchor_of_a_selection(tmp_path):
     sp.clearMark()
 
     assert annotations.anchorAt(sp) == ("1", 1, None, None)
+
+
+def shotValue(field, text, by="creator"):
+    f = mc.annotation.fields("shot")[field]
+
+    state = mc.ValueState.Value("VALUE_STATE_CREATOR_APPROVED")
+
+    return mc.BibleValue(field=field, text=text, state=state, source="decision",
+                         department=f.department, by=by)
+
+
+# writer-storage/3: what the storyboarder set on a shot's picture stays
+# when the writer saves the shot, and what each changed is kept
+def test_a_shot_changed_in_the_storyboarder_keeps_its_order_and_pose(tmp_path):
+    from mocap_contracts import db as cdb
+
+    an, sp = setup(tmp_path)
+    size = mc.annotation.fields("shot")["framing.size"].options
+    s = an.add("shot", "1", 1, text="Wide.")
+    s.values.append(shotValue("framing.size", size[0]))
+    s.values.append(shotValue("framing.characters", "character-w-1"))
+    an.save(s, "creator")
+
+    with cdb.open(tmp_path / mc.film.WORKFLOW_FILE, program="storyboarder") as db:
+        row = db.shot_pictures.read(s.id)
+        new = mc.ShotPicture()
+        new.CopyFrom(row)
+        new.order = 7
+        new.people[0].pose = "sitting"
+        new.lens_type = mc.annotation.fields("shot")["lens.type"].options[0]
+
+        with db.group(by="creator"):
+            db.shot_pictures.update(new, seen=row)
+
+    s.text = "Wide, slow."
+    s.values[0].text = size[1]
+    an.save(s, "creator")
+    an2 = annotations.Annotations(film.Film.open(tmp_path))
+    pic = an2.film.db.shot_pictures.read(s.id)
+
+    assert (pic.order, pic.people[0].pose) == (7, "sitting")
+    assert pic.framing_size == size[1] and pic.lens_type == new.lens_type
+    assert an2.records[s.id].text == "Wide, slow."
+
+
+def test_annotations_are_in_the_database_not_in_files(tmp_path):
+    an, sp = setup(tmp_path)
+    a = an.add("note", "1", text="Rain all through.")
+    s = an.add("shot", "2")
+
+    assert not list((tmp_path / "annotations").glob("*.json"))
+    assert [r.id for r in an.film.db.notes.list()] == [a.id]
+    assert [r.id for r in an.film.db.shot_marks.list()] == [s.id]
+    assert [(h.table, h.by) for h in an.film.db.history.list()] == [
+        ("ScriptNote", "creator"), ("ShotMark", "creator"), ("ShotPicture", "creator")]
+
+
+def boardSets(root, sid, **columns):
+    from mocap_contracts import db as cdb
+
+    with cdb.open(root / mc.film.WORKFLOW_FILE, program="storyboarder") as db:
+        row = db.shot_pictures.read(sid)
+        new = mc.ShotPicture()
+        new.CopyFrom(row)
+
+        for k, v in columns.items():
+            setattr(new, k, v)
+
+        with db.group(by="creator"):
+            db.shot_pictures.update(new, seen=row)
+
+
+# writer-storage/6: both changed the shot's size; the creator decides
+def test_a_shot_size_changed_in_both_asks(tmp_path):
+    import trelby.merge as merge
+
+    an, sp = setup(tmp_path)
+    size = mc.annotation.fields("shot")["framing.size"].options
+    s = an.add("shot", "1", 1)
+    s.values.append(shotValue("framing.size", size[0]))
+    an.save(s, "creator")
+    boardSets(tmp_path, s.id, framing_size=size[2], order=4)
+    s.values[0].text = size[1]
+
+    with pytest.raises(merge.Conflict):
+        an.save(s, "creator")
+
+    an.ask = lambda what, conflicts: "theirs"
+    an.save(s, "creator")
+    pic = an.film.db.shot_pictures.read(s.id)
+
+    assert (pic.framing_size, pic.order) == (size[2], 4)
+
+    boardSets(tmp_path, s.id, framing_size=size[3])
+    an.ask = lambda what, conflicts: "mine"
+    s.values[0].text = size[4]
+    an.save(s, "creator")
+
+    assert an.film.db.shot_pictures.read(s.id).framing_size == size[4]
+
+
+def test_refresh_reads_the_storyboarders_shot(tmp_path):
+    an, sp = setup(tmp_path)
+    s = an.add("shot", "1", 1)
+    t = an.add("note", "1", text="x")
+
+    assert an.refresh() == set()
+
+    boardSets(tmp_path, s.id, order=2)
+
+    assert an.refresh() == {s.id} and set(an.records) == {s.id, t.id}

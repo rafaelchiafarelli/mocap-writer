@@ -22,7 +22,11 @@ nothing → a neutral film root.
   (`tools/make_fixture_film.py:65-107`), then a sync accepted on the first
   draft and on the edited one, which adds scene `2.A`, changes scene `3`
   and adds the prop word `KEY` (`:109`, `:114`). Used by mocap-preprod's
-  tests; checked here by `tests/test_fixture_film_tool.py`.
+  tests; checked here by `tests/test_fixture_film_tool.py`. The film's
+  records (bible, notes, shots, scene index, front matter) are in its
+  `workflow.sqlite` (film-database writer-storage/2), not
+  in JSON files: a reader of the old files needs
+  `mocap_contracts.db.snapshot` or `Database.export`.
 
 ## Key facts / gotchas
 - `spellcheck.loadDict` reads the plain `dict_en.dat`; a `.gz` is read
