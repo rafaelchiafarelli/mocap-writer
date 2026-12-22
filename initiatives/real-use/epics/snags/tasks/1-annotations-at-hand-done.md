@@ -3,7 +3,7 @@
 **Found:** 2026-12-22, Rafael on Yara: after marking shots he could not see
 them nor find where to edit them. View → Show annotations starts unchecked
 each time (`trelby/trelbyframe.py:87`), and editing is only through Script →
-Annotations here… (`OnAnnotationsHere`, `trelby/trelbyframe.py:1320`).
+Annotations here… (`OnAnnotationsHere`, `trelby/trelbyframe.py:1331`).
 
 **In:** the film's annotations as they are (`trelby/annotations.py`), the
 annotation painting (`MyCtrl.annotationMarks`, `trelby/trelbyctrl.py:384`,
@@ -30,3 +30,10 @@ offered.
 double click at a line and column finds (no wx: the lookup is a function
 over `annotationPlaces`); the double click checked by Rafael in the
 installed writer.
+
+## Done (2026-12-22)
+
+- `GlobalData.stateVars` (the state file's variables, moved out of `__init__` so a test can read them without a wx app) gains `showAnnotations`, default on; View → Show annotations starts checked from it and writes it back.
+- `MyCtrl.annotationsClicked` (the double click, through `Annotations.at`, already used by the hover text) and `MyFrame.annotationsClicked` (one: Edit; several: Annotations here, without Attach).
+- Docs: `trelby.process.md`, `trelby/CLAUDE.md`, `trelby/trelbyctrl.as-built.md`, `tests/CLAUDE.md`, both architecture pages. The cheat sheet lists no mouse actions, so it is unchanged.
+- Tests: Docker 521 passed; Windows 520 passed, 1 skipped. The real double click is for Rafael in the installed writer.
