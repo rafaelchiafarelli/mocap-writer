@@ -10,10 +10,9 @@
 #
 # a film kept in its database (film.json's storage, film-database
 # writer-storage) has its records in workflow.sqlite, open in self.db for as
-# long as the film is: the bible's now (bible.py), the rest still in files.
+# long as the film is: every record of the writer, and the history of their
+# changes. a film not so marked (an older writer's) does not open.
 
-import datetime
-import json
 import os
 import tempfile
 from pathlib import Path
@@ -346,11 +345,11 @@ class Film:
             return None
 
     # write text to rel, atomically (a crash leaves the old file or the new
-    # one, never half of one). a record's change is logged (layout/5) as
-    # made by by, default this program's owner.
+    # one, never half of one). the files the writer still writes (the
+    # script, the sync files, film.json) are not records: nothing is told in
+    # the history. by is kept for the callers.
     def writeText(self, rel, text, by=None):
         self.checkWrite(rel)
-        before = self.textOrNone(rel) if self.logs(rel) else None
         path = self.root / rel
         path.parent.mkdir(parents=True, exist_ok=True)
 
@@ -367,121 +366,30 @@ class Film:
 
             raise
 
-        if self.logs(rel) and before != text:
-            self.log(rel, "UPDATE" if before is not None else "CREATE", before, text, by)
-
     def deleteFile(self, rel, by=None):
         self.checkWrite(rel)
-        before = self.textOrNone(rel) if self.logs(rel) else None
         (self.root / rel).unlink()
 
-        if before is not None:
-            self.log(rel, "DELETE", before, None, by)
-
-    # True if a write to rel goes into the change log: a text record in a
-    # part other than the script and the history, when this program owns
-    # the history. film.json and the id counters are bookkeeping, not
-    # records.
-    def logs(self, rel):
-        p = self.partOf(rel)
-        history = self.part("history")
-
-        return bool(
-            p
-            and history
-            and p.name not in ("history", cf.SCRIPT_PART)
-            and self.owns(history.path)
-            and not self.derived(rel)
-        )
-
-    # True for the files built from the script by code, never edited
-    # (preprod-link): the scene index and the sync folder in the bible part
-    def derived(self, rel):
-        p = self.part("bible")
-
-        if not p:
-            return False
-
-        base = p.path.rstrip("/") + "/"
-
-        return rel == base + "scene-index.json" or rel.startswith(base + "sync/")
-
-    # append one Change to history/<yyyy-mm>.jsonl
-    def log(self, rel, op, before, after, by):
-        time = (
-            datetime.datetime.now(datetime.timezone.utc)
-            .isoformat(timespec="microseconds")
-            .replace("+00:00", "Z")
-        )
-        c = mc.Change(
-            time=time,
-            by=by or self.owner,
-            path=rel,
-            op=mc.ChangeOp.Value("CHANGE_OP_" + op),
-        )
-        record = _recordId(after if after is not None else before)
-
-        if record:
-            c.record = record
-
-        if before is not None:
-            c.before = before
-
-        if after is not None:
-            c.after = after
-
-        line = json.dumps(json.loads(mc.to_json(c)), ensure_ascii=False)
-        logRel = self.historyFile(time)
-        path = self.root / logRel
-        path.parent.mkdir(parents=True, exist_ok=True)
-
-        with open(path, "a", encoding="utf-8", newline="") as fp:
-            fp.write(line + "\n")
-
-    # the log file of a change made at time, inside the history part
-    def historyFile(self, time):
-        default = cf.history_file(time)
-        history = self.part("history").path
-
-        return history + default.removeprefix("history/")
-
-    # every logged Change, oldest first; only by's if by is given. a line
-    # that breaks its message is a problem, not a crash.
+    # every change in the film's history (RecordChange), oldest first; only
+    # by's if by is given. a change of a record (table: its message) and a
+    # change of a file from before the database (table "file", the line of
+    # the old history/*.jsonl the converter brought in) are both there.
     def changes(self, by=None):
-        folder = self.partPath("history")
-        out = []
+        out = sorted(self.database().history.list(), key=_changeNumber)
 
-        if folder is None or not folder.is_dir():
-            return out
+        return [c for c in out if by is None or c.by == by]
 
-        for path in sorted(folder.glob("*.jsonl")):
-            for i, line in enumerate(path.read_text(encoding="utf-8").splitlines()):
-                if not line.strip():
-                    continue
-
-                try:
-                    c = mc.from_json(mc.Change, line)
-                except mc.ContractError as e:
-                    self.problem(_("Change log"), "%s:%d" % (path.name, i + 1), str(e))
-
-                    continue
-
-                if by is None or c.by == by:
-                    out.append(c)
-
-        return out
-
-    # undo changes, newest first: each record goes back to its before (a
-    # create is deleted). the undo is itself logged, as made by by.
+    # undo changes, newest first, in one group: each record goes back to
+    # its before (a create is removed). a change of a file from before the
+    # database puts its record back in the tables (history.py). the undo is
+    # itself in the history, as made by by.
     def revert(self, changes, by=None):
-        for c in sorted(changes, key=lambda c: c.time, reverse=True):
-            op = mc.ChangeOp.Name(c.op)
+        import trelby.history as history
 
-            if op == "CHANGE_OP_CREATE":
-                if (self.root / c.path).exists():
-                    self.deleteFile(c.path, by)
-            else:
-                self.writeText(c.path, c.before, by)
+        with self.database().group(by=by or self.owner):
+            for c in sorted(changes, key=_changeNumber, reverse=True):
+                now, wanted = history.rows(self, c)
+                self.replaceRows(now, wanted, by)
 
     # write film.json, with this program as its origin
     def saveIndex(self):
@@ -568,14 +476,9 @@ def _origin():
     return mc.FilmOrigin(program=PROGRAM, version=misc.version)
 
 
-# the record id at the top of a record's JSON text, or None
-def _recordId(text):
-    try:
-        rid = json.loads(text).get("id")
-    except (ValueError, AttributeError):
-        return None
-
-    return rid if isinstance(rid, str) and cf.RECORD_ID.fullmatch(rid) else None
+# a history change's place: its number (the database's change counter)
+def _changeNumber(c):
+    return int(c.id) if c.id.isdigit() else 0
 
 
 # read path as message cls, raising err (with the path) if it is missing or

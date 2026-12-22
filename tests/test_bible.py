@@ -280,7 +280,7 @@ def test_writes_are_told_in_the_database_history(tmp_path):
 
     assert told == [("BibleEntry", "prop-w-1", "writer"),
                     ("BibleLookValue", "prop-w-1:look.color", "creator")]
-    assert b.film.changes() == []
+    assert b.film.changes() == b.film.db.history.list()
 
 
 def test_a_record_changed_by_the_storyboarder_is_not_overwritten(tmp_path):
