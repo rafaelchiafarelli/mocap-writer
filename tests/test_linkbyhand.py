@@ -51,10 +51,10 @@ def test_set_scenes_adds_and_removes_the_difference_only(tmp_path):
     b.link(ana, "1")
     b.link(ana, "2")
     bibleedit.commit(b, ana, "per_scene.emotional_state", "angry", scene="2")
-    n = len(b.film.changes())
+    w = u.writes(b)
 
     assert bibleedit.setScenes(b, ana, ["1", "3"])
-    assert len(b.film.changes()) == n + 1
+    assert w == [[ana.id]]
 
     ana = reopen(b).get(ana.id)
 
@@ -67,11 +67,11 @@ def test_nothing_written_when_nothing_changed(tmp_path):
     b = newBible(tmp_path)
     sala = b.create("set", "Sala")
     b.link(sala, "1")
-    n = len(b.film.changes())
+    w = u.writes(b)
 
     assert not bibleedit.setScenes(b, sala, ["1"])
     assert bibleedit.setSceneItems(b, "1", [sala.id]) == []
-    assert len(b.film.changes()) == n
+    assert w == []
 
 
 def test_scene_side_links_and_unlinks_all_three_maps(tmp_path):

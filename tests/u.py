@@ -80,6 +80,21 @@ def withOldEnding(sp):
     return sp
 
 
+# the bible's writes from now on, one per group (film-database
+# writer-storage/2): a list that grows with the ids each write saved
+def writes(b):
+    calls = []
+    write = b.write
+
+    def counted(wanted, by):
+        write(wanted, by)
+        calls.append(sorted(wanted))
+
+    b.write = counted
+
+    return calls
+
+
 # load script from a Fountain string
 def loadString(s: str):
     init()

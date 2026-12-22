@@ -53,7 +53,7 @@ def test_queue_groups_by_scene_with_item_level_values_last(tmp_path):
 
 def test_batch_approve_keeps_sources_and_writes_each_item_once(tmp_path):
     b, ana = setup(tmp_path)
-    n = len(b.film.changes())
+    w = u.writes(b)
     review.approve(b, review.queue(b))
     ana = bible.Bible(film.Film.open(tmp_path)).get(ana.id)
 
@@ -61,7 +61,7 @@ def test_batch_approve_keeps_sources_and_writes_each_item_once(tmp_path):
     assert {(v.field, bible.stateName(v.state), v.source) for v in ana.msg.values} >= {
         ("identity.age", "creator-approved", "1"),
         ("per_scene.emotional_state", "creator-approved", "2")}
-    assert len(b.film.changes()) == n + 1
+    assert w == [[ana.id]]
 
 
 def test_reject_of_a_proposal_with_nothing_before_removes_it(tmp_path):

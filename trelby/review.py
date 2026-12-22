@@ -6,6 +6,7 @@
 # once per batch.
 
 import mocap_contracts as mc
+from mocap_contracts import film_tables as ft
 
 import trelby.bible as bible
 import trelby.bibleedit as bibleedit
@@ -116,17 +117,55 @@ def approve(b, entries):
     _apply(b, [e for e in entries if e.why != REVIEW], change)
 
 
-# the values of field in scene that a proposal replaced: from the change
-# log, the newest write of the item that brought the proposal in, its
-# before; [] when there was none (or the log does not have it)
+# the values of field in scene that a proposal replaced, from the film's
+# history (writer-storage/2, 5): the newest change of the item that brought
+# the proposal in, with the changes next to it (one id after the other) by
+# the same author on the same item, its save: the values the field had
+# before and not after; else the newest file change from before the
+# database that brought it. [] when there were none.
 def previous(b, item, value):
     scene = value.scene if value.HasField("scene") else None
 
     def same(v):
         return v.field == value.field and (v.scene if v.HasField("scene") else None) == scene
 
-    for c in reversed(b.film.changes()):
-        if c.record != item.id or not c.HasField("after"):
+    hist = [(c, _row(c, "before"), _row(c, "after")) for c in b.film.db.history.list()]
+    mine = lambda i: hist[i][0].by == hist[at][0].by and _item(hist[i]) == item.id
+    at = next(
+        (i for i in reversed(range(len(hist)))
+         if _item(hist[i]) == item.id and _value(hist[i][2]) == value),
+        None,
+    )
+
+    if at is None:
+        return _previousInFiles(hist, item, value, same)
+
+    lo = hi = at
+
+    while lo > 0 and _next(hist[lo - 1][0], hist[lo][0]) and mine(lo - 1):
+        lo -= 1
+
+    while hi + 1 < len(hist) and _next(hist[hi][0], hist[hi + 1][0]) and mine(hi + 1):
+        hi += 1
+
+    run = hist[lo : hi + 1]
+    after = [_value(r[2]) for r in run]
+    old = []
+
+    for c, before, a in run:
+        v = _value(before)
+
+        if v is not None and same(v) and v not in after and v not in old:
+            old.append(v)
+
+    return old
+
+
+# the same from before the database: the newest file change of the item
+# (its whole item.json before and after) that brought the proposal in
+def _previousInFiles(hist, item, value, same):
+    for c, _b, _a in reversed(hist):
+        if c.table != ft.FILE or c.record != item.id or not c.HasField("after"):
             continue
 
         after = mc.from_json(mc.BibleItem, c.after)
@@ -141,6 +180,34 @@ def previous(b, item, value):
             return old
 
     return []
+
+
+# a history row's record before or after the change, or None
+def _row(c, side):
+    if c.table == ft.FILE or not c.HasField(side) or not hasattr(mc, c.table):
+        return None
+
+    return mc.from_json(getattr(mc, c.table), getattr(c, side))
+
+
+# the bible item a history row is about, or None
+def _item(h):
+    c, before, after = h
+    row = after or before
+
+    if c.table == "BibleEntry":
+        return c.key
+
+    return row.item if row is not None and c.table.startswith("Bible") else None
+
+
+def _value(row):
+    return row.value if row is not None and hasattr(row, "value") else None
+
+
+# True if change b came right after a, with no change between
+def _next(a, b):
+    return a.id.isdigit() and b.id.isdigit() and int(b.id) == int(a.id) + 1
 
 
 # reject: the value is removed and the value it replaced (from the change
