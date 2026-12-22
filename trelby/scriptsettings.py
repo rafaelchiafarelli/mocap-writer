@@ -305,36 +305,35 @@ def fromJson(text):
     return mc.from_json(mc.ScriptSettings, text)
 
 
-# the film's settings path for its script, or None if the film has no
-# settings part
+# the film's document of its script's settings (film-database
+# writer-storage/4), and where a problem names it
+DOCUMENT = "script-settings"
+
+
 def _rel(film):
     p = film.part("settings")
 
-    return p.path if p and not p.path.endswith("/") else None
+    return p.path if p and not p.path.endswith("/") else DOCUMENT
 
 
-# write sp's settings into film, after the script was saved there. the
-# change log records them (a record of the settings part).
+# write sp's settings into film, after the script was saved there; the
+# database's history has them
 def saveFor(film, sp):
-    rel = _rel(film)
-
-    if rel is None:
-        return
-
     title = sp.fountainSource.title if sp.fountainSource else ""
-    film.writeText(rel, toJson(sp, title))
+    film.saveDocument(DOCUMENT, toJson(sp, title))
 
 
 # put film's settings into sp, the script just opened from it; what is
 # invalid is a film problem, and sp keeps the defaults
 def loadFor(film, sp):
     rel = _rel(film)
+    text = film.document(DOCUMENT)
 
-    if rel is None or not (film.root / rel).is_file():
+    if text is None:
         return
 
     try:
-        s = fromJson(film.readText(rel))
+        s = fromJson(text)
     except mc.ContractError as e:
         film.problem(_("Script settings"), rel, str(e) + " " + _("(the script uses the defaults)"))
 

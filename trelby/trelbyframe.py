@@ -27,6 +27,7 @@ import trelby.frontmatter as frontmatter
 import trelby.importfilm as importfilm
 import trelby.importreportdlg as importreportdlg
 import trelby.manual as manual
+import trelby.merge as merge
 import trelby.misc as misc
 import trelby.namesdlg as namesdlg
 import trelby.openfilms as openfilms
@@ -41,6 +42,17 @@ import trelby.syncdlg as syncdlg
 import trelby.util as util
 from trelby.ids import *
 from trelby.trelbypanel import MyPanel
+
+# how often the open films read what another program saved, in ms
+LIVE_MS = 2000
+
+
+# one value of a conflicting picture column, for the question
+def _conflictText(v):
+    if isinstance(v, (list, tuple)):
+        return ", ".join(str(x) for x in v) or "-"
+
+    return "-" if v in (None, "") else str(v)
 
 
 class MyFrame(wx.Frame):
@@ -59,7 +71,7 @@ class MyFrame(wx.Frame):
 
         # every film opened or made (file-format/layout/4); a tab belongs to
         # the film whose script it holds (bugs/editor/20)
-        self.openFilms = openfilms.OpenFilms()
+        self.openFilms = openfilms.OpenFilms(self.askConflict)
 
         # the current tab's film, a film.Film, or None
         self.film = None
@@ -514,6 +526,12 @@ class MyFrame(wx.Frame):
         if gd.cfgGl.autosaveMinutes > 0:
             self.autosaveTimer.Start(gd.cfgGl.autosaveMinutes * 60 * 1000)
 
+        # what the storyboarder saves into an open film's database, read
+        # every LIVE_MS (film-database writer-storage/6)
+        self.liveTimer = wx.Timer(self)
+        self.Bind(wx.EVT_TIMER, self.OnLiveTimer, self.liveTimer)
+        self.liveTimer.Start(LIVE_MS)
+
         self.Layout()
 
     def init(self):
@@ -615,6 +633,47 @@ class MyFrame(wx.Frame):
 
     def OnAutosaveTimer(self, event=None):
         self.autosaveAll()
+
+    # each open film reads what another program saved; the current one's
+    # bible panel, open item and annotation marks follow, keeping what is
+    # being typed. a film busy being written is looked at next time.
+    def OnLiveTimer(self, event=None):
+        for of in list(self.openFilms.films.values()):
+            try:
+                items, notes = of.refresh()
+            except Exception:
+                continue
+
+            if of.bible is self.bible and items:
+                self.biblePanel.liveRefresh(items)
+
+            if of.annotations is self.annotations and notes:
+                self.panel.ctrl.Refresh(False)
+
+    # another program saved the same values the creator just changed: keep
+    # the creator's ("mine") or the other program's ("theirs")
+    def askConflict(self, what, conflicts):
+        lines = []
+
+        for c in conflicts:
+            if len(c) == 3:
+                lines.append("%s:  %s  /  %s" % (c[0], _conflictText(c[1]), _conflictText(c[2])))
+            else:
+                lines.append("%s  /  %s" % (merge.describe(c[0]), merge.describe(c[1])))
+
+        dlg = wx.MessageDialog(
+            self,
+            _("%s was changed in the storyboard while you changed it here, "
+              "in the same values (yours / the storyboard's):") % what
+            + "\n\n" + "\n".join(lines) + "\n\n" + _("Keep yours?"),
+            _("Changed in two places"),
+            wx.YES_NO | wx.ICON_QUESTION,
+        )
+        dlg.SetYesNoLabels(_("Keep mine"), _("Keep the storyboard's"))
+        choice = "mine" if dlg.ShowModal() == wx.ID_YES else "theirs"
+        dlg.Destroy()
+
+        return choice
 
     # write the recovery copy of every changed tab and clear the copy of
     # every unchanged one (saved, reverted or undone back), never touching

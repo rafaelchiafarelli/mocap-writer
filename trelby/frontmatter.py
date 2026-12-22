@@ -1,8 +1,8 @@
 # a film's front matter (front-matter/record/1), no wx: the title page and
-# the overview, pitch and argument pages, kept as the film's
-# `settings/front-matter.json` (part `front-matter`, a mocap-contracts
-# FrontMatter). a film without the file has an empty one: nothing filled
-# in, every optional page left out.
+# the overview, pitch and argument pages, a mocap-contracts FrontMatter
+# kept in the film's database as the document `front-matter`. a film
+# without it has an empty one: nothing filled in, every optional page left
+# out.
 
 import mocap_contracts as mc
 
@@ -28,37 +28,26 @@ def empty():
     return fm
 
 
-# the film's front matter; an invalid file is a film problem and an empty
-# one is returned
+# the film's front matter (the database's document front-matter,
+# film-database writer-storage/4); an invalid one is a film problem and an
+# empty one is returned
 def load(film):
-    p = film.part(PART)
+    text = film.document(PART)
 
-    if p is None or not (film.root / p.path).exists():
+    if text is None:
         return empty()
 
     try:
-        return mc.from_json(mc.FrontMatter, film.readText(p.path))
+        return mc.from_json(mc.FrontMatter, text)
     except mc.ContractError as e:
-        film.problem(_("Front matter"), p.path, str(e))
+        film.problem(_("Front matter"), PART, str(e))
 
         return empty()
 
 
-# write fm; a film made before the part existed gets it first. nothing is
-# written when fm is what the file holds
+# write fm; nothing is written when fm is what the film holds
 def save(film, fm, by="creator"):
-    if film.part(PART) is None:
-        film.addPart(PART, PATH)
-
-    rel = film.part(PART).path
-    text = mc.to_json(fm)
-
-    if (film.root / rel).exists() and film.readText(rel) == text:
-        return False
-
-    film.writeText(rel, text, by)
-
-    return True
+    return film.saveDocument(PART, mc.to_json(fm), by)
 
 
 def isOn(flag):

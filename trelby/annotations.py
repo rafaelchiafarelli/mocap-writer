@@ -1,6 +1,11 @@
 # annotations on the script (fountain-native/notes/1): notes and scene
 # annotations kept as records in the film's `annotations` part, never in
-# the Fountain text. each record is anchored by its scene number, the
+# the Fountain text. the records are in the film's database (film-database
+# writer-storage/3): a note is a ScriptNote, a shot a ShotMark (anchor,
+# number, text) and the catalog columns of its ShotPicture; what only the
+# storyboard sets on the picture (order, side, subject, light, the people's
+# pose, emotion and variation) is kept as the database has it when the
+# writer saves. each record is anchored by its scene number, the
 # element's index in the scene (the heading is 0; none: the whole scene)
 # and the quoted text with its occurrence (none: the whole element). no wx.
 #
@@ -19,8 +24,10 @@ import difflib
 
 import mocap_contracts as mc
 from mocap_contracts import annotation as ca
+from mocap_contracts import film_tables as ft
 
 import trelby.config as config
+import trelby.merge as merge
 import trelby.scenenumbers as scenenumbers
 import trelby.screenplay as screenplay
 
@@ -40,6 +47,54 @@ KIND_LABELS = {
 
 # how close an edited quote must still be to be followed (difflib ratio)
 FOLLOW_RATIO = 0.6
+
+# what only the storyboard sets on a ShotPicture, and on each of its people
+BOARD_FIELDS = ("order", "side", "subject", "light_state", "text_hash")
+PERSON_FIELDS = ("pose", "emotion", "variation")
+
+
+# the picture wanted by the writer (its catalog columns), merged onto the
+# picture as it is now: what the writer changed since it read the picture
+# (seen) wins, everything else stays as now, and what only the storyboard
+# sets is never the writer's
+def mergePicture(seen, wanted, now):
+    out = mc.ShotPicture()
+    out.CopyFrom(now if now is not None else wanted)
+
+    if now is None:
+        return out
+
+    base = seen if seen is not None else mc.ShotPicture(shot=wanted.shot)
+    board = set(BOARD_FIELDS)
+
+    for f in mc.ShotPicture.DESCRIPTOR.fields:
+        name = f.name
+
+        if name in board or name.startswith("HARPIA_") or name == "shot":
+            continue
+
+        if f.label == f.LABEL_REPEATED:
+            if list(getattr(wanted, name)) != list(getattr(base, name)):
+                out.ClearField(name)
+                getattr(out, name).extend(getattr(wanted, name))
+        elif wanted.HasField(name) != base.HasField(name) or (
+            wanted.HasField(name) and getattr(wanted, name) != getattr(base, name)
+        ):
+            if wanted.HasField(name):
+                setattr(out, name, getattr(wanted, name))
+            else:
+                out.ClearField(name)
+
+    had = {x.character: x for x in now.people}
+
+    for x in out.people:
+        for k in PERSON_FIELDS:
+            x.ClearField(k)
+
+            if x.character in had and had[x.character].HasField(k):
+                setattr(x, k, getattr(had[x.character], k))
+
+    return out
 
 
 class Element:
@@ -164,6 +219,35 @@ def _closest(text, quote):
     return (start, end)
 
 
+# the catalog columns of a shot's picture that the writer (seen -> wanted)
+# and another program (seen -> now) both changed, to different values:
+# [(column, mine, theirs)]
+def pictureConflicts(seen, wanted, now):
+    if now is None or seen is None:
+        return []
+
+    out = []
+
+    for f in mc.ShotPicture.DESCRIPTOR.fields:
+        name = f.name
+
+        if name in BOARD_FIELDS or name.startswith("HARPIA_") or name == "shot":
+            continue
+
+        get = (lambda m: list(getattr(m, name))) if f.label == f.LABEL_REPEATED else (
+            lambda m: getattr(m, name) if m.HasField(name) else None)
+
+        if name == "people":
+            get = lambda m: [x.character for x in m.people]
+
+        a, b, c = get(seen), get(wanted), get(now)
+
+        if b != a and c != a and c != b:
+            out.append((name, b, c))
+
+    return out
+
+
 class Annotations:
     def __init__(self, film):
         self.film = film
@@ -171,8 +255,15 @@ class Annotations:
         # id -> mc.Annotation
         self.records = {}
 
+        # id -> its records as last read or written (seen)
+        self.seen = {}
+
         # the ids whose record changed since the last write
         self.dirty = set()
+
+        # ask(what, conflicts) -> "mine" or "theirs": set by the window
+        # (writer-storage/6)
+        self.ask = None
 
         # id -> (the text of its element, the number of elements in its
         # scene) when last placed, to follow the element when others are
@@ -186,94 +277,166 @@ class Annotations:
 
         return p.path.rstrip("/") if p else None
 
+    # where a record was kept in files, to name it in a problem
     def rel(self, rid):
-        return self.base() + "/" + ca.file_name(rid)
+        return (self.base() or "annotations") + "/" + ca.file_name(rid)
 
     def load(self):
         self.records = {}
-        base = self.base()
+        self.seen = {}
+        db = self.film.db
 
-        if base is None or not (self.film.root / base).is_dir():
+        if db is None:
             return
 
-        for path in sorted((self.film.root / base).glob("annotation-*.json")):
-            rel = base + "/" + path.name
+        recs = db.records()
+        pictures = {p.shot: p for p in recs["ShotPicture"]}
+
+        for row in [*recs["ScriptNote"], *recs["ShotMark"]]:
+            picture = pictures.get(row.id) if row.DESCRIPTOR.name == "ShotMark" else None
 
             try:
-                a = mc.from_json(mc.Annotation, path.read_text(encoding="utf-8"))
-            except mc.ContractError as e:
-                self.film.problem(_("Annotation"), rel, str(e))
-
-                continue
-
-            if ca.file_name(a.id) != path.name:
-                self.film.problem(_("Annotation"), rel, _("its id is %s") % a.id)
+                a = ft.join_annotation(row, picture)
+                mc.to_json(a)
+            except (mc.ContractError, KeyError, ValueError) as e:
+                self.film.problem(_("Annotation"), self.rel(row.id), str(e))
 
                 continue
 
             self.records[a.id] = a
+            self.seen[a.id] = [row] + ([picture] if picture is not None else [])
 
     def kind(self, a):
         return ca.kind_word(a.kind)
 
     # a new annotation of kind on the anchor (scene, element, quote); a
-    # shot gets the next number of its scene
+    # shot gets the next number of its scene. the id and the number are
+    # taken in the record's group: a refused record gives them back.
     def add(self, kind, scene, element=None, quote=None, occurrence=None, text="", by="creator"):
-        a = mc.Annotation(
-            id=self.film.newId("annotation"),
-            kind=ca.kind_value(kind),
-            by=by,
-        )
-        a.anchor.scene = scene
+        space = self.film.spaceOf(self.film.owner)
 
-        if element is not None:
-            a.anchor.element = element
+        with self.film.database().group(by=by):
+            a = mc.Annotation(
+                id=self.film.db.new_id("annotation", space),
+                kind=ca.kind_value(kind),
+                by=by,
+            )
+            a.anchor.scene = scene
 
-        if quote:
-            a.anchor.quote = quote
-            a.anchor.occurrence = occurrence or 1
+            if element is not None:
+                a.anchor.element = element
 
-        if text:
-            a.text = text
+            if quote:
+                a.anchor.quote = quote
+                a.anchor.occurrence = occurrence or 1
 
-        if kind == "shot":
-            a.shot = self.nextShot(scene)
+            if text:
+                a.text = text
 
-        self.save(a, by)
+            if kind == "shot":
+                a.shot = self.nextShot(scene)
+
+            self.save(a, by)
+
         self.records[a.id] = a
 
         return a
 
-    # the next shot number of scene, saved before it is used, so a number
+    # the next shot number of scene, from the film's counter, so a number
     # never comes back
     def nextShot(self, scene):
-        rel = self.base() + "/" + ca.SHOT_COUNTERS_FILE
-
-        if (self.film.root / rel).exists():
-            c = mc.from_json(mc.ShotCounters, self.film.readText(rel))
-        else:
-            c = mc.ShotCounters()
-
-        n = c.next.get(scene, 1)
-        c.next[scene] = n + 1
-        self.film.writeText(rel, mc.to_json(c))
-
-        return n
+        return self.film.database().new_shot_number(scene)
 
     def save(self, a, by=None):
-        self.film.writeText(self.rel(a.id), mc.to_json(a), by)
-        self.dirty.discard(a.id)
+        self.write([a], by)
+
+    # write the annotations as, in one group; a shot's picture is merged
+    # onto the database's (mergePicture)
+    def write(self, anns, by):
+        for a in anns:
+            mc.to_json(a)
+
+        db = self.film.database()
+        old, new = [], []
+
+        with db.group(by=by or self.film.owner):
+            for a in anns:
+                rows = ft.split_annotation(a)
+                seen = self.seen.get(a.id, [])
+
+                if rows[0].DESCRIPTOR.name == "ShotMark":
+                    seenPic = next((r for r in seen if r.DESCRIPTOR.name == "ShotPicture"), None)
+                    now = db.shot_pictures.read(a.id)
+                    both = pictureConflicts(seenPic, rows[1], now)
+                    rows[1] = mergePicture(seenPic, rows[1], now)
+
+                    if both:
+                        rows[1] = self.decide(a, rows[1], now, both)
+                    seen = [r for r in seen if r.DESCRIPTOR.name != "ShotPicture"]
+                    seen += [now] if now is not None else []
+
+                old += seen
+                new += rows
+
+            self.film.replaceRows(old, new, by)
+
+        for a in anns:
+            self.seen[a.id] = [r for r in new if getattr(r, "id", None) == a.id or getattr(r, "shot", None) == a.id]
+            self.dirty.discard(a.id)
+
+    # both programs changed the same columns of a's picture: ask the
+    # creator (self.ask) whose to keep; without one, merge.Conflict
+    def decide(self, a, picture, now, both):
+        what = self.describe(a).splitlines()[0]
+        choice = self.ask(what, [(c, m, t) for c, m, t in both]) if self.ask else None
+
+        if choice is None:
+            raise merge.Conflict(what, both)
+
+        if choice == "theirs":
+            for column, _m, _t in both:
+                f = mc.ShotPicture.DESCRIPTOR.fields_by_name[column]
+                picture.ClearField(column)
+
+                if f.label == f.LABEL_REPEATED:
+                    getattr(picture, column).extend(getattr(now, column))
+                elif now.HasField(column):
+                    setattr(picture, column, getattr(now, column))
+
+        return picture
+
+    # read again what another program changed (writer-storage/6): returns
+    # the ids that changed, came or went. an annotation whose anchor moved
+    # and is not written yet keeps the anchor here.
+    def refresh(self):
+        oldSeen, oldRecords = self.seen, self.records
+        problems = list(self.film.problems)
+        self.load()
+        self.film.problems[:] = problems
+
+        for rid in self.dirty:
+            if rid in oldRecords and rid in self.records:
+                self.records[rid].anchor.CopyFrom(oldRecords[rid].anchor)
+
+        sortKey = lambda r: (r.DESCRIPTOR.name, r.SerializeToString())
+
+        return {
+            rid for rid in oldSeen.keys() | self.seen.keys()
+            if sorted(oldSeen.get(rid, []), key=sortKey) != sorted(self.seen.get(rid, []), key=sortKey)
+        }
 
     def delete(self, rid, by="creator"):
-        self.film.deleteFile(self.rel(rid), by)
+        self.film.replaceRows(self.seen.get(rid, []), [], by)
+        self.seen.pop(rid, None)
         del self.records[rid]
         self.dirty.discard(rid)
 
     # write the anchors that moved since the last write
     def flush(self, by="writer"):
-        for rid in sorted(self.dirty):
-            if rid in self.records:
-                self.save(self.records[rid], by)
+        moved = [self.records[rid] for rid in sorted(self.dirty) if rid in self.records]
+
+        if moved:
+            self.write(moved, by)
 
         self.dirty = set()
 
@@ -433,31 +596,30 @@ class Annotations:
         self.elemTexts.pop(rid, None)
         self.save(a, by)
 
-    # scenes renamed by a move or Renumber all (fountain-native/scenes/5)
+    # scenes renamed by a move or Renumber all (fountain-native/scenes/5):
+    # the anchors and the scenes' shot counters, in one group
     def renameScenes(self, moves, by="writer"):
-        changed = []
-
-        for a in self.records.values():
-            if a.anchor.scene in moves:
-                a.anchor.scene = moves[a.anchor.scene]
-                changed.append(a)
+        changed = [a for a in self.records.values() if a.anchor.scene in moves]
 
         for a in changed:
-            self.save(a, by)
+            a.anchor.scene = moves[a.anchor.scene]
 
-        rel = self.base() + "/" + ca.SHOT_COUNTERS_FILE
+        db = self.film.database()
 
-        if (self.film.root / rel).exists():
-            c = mc.from_json(mc.ShotCounters, self.film.readText(rel))
-            old = dict(c.next)
-            c.next.clear()
+        with db.group(by=by):
+            if changed:
+                self.write(changed, by)
 
-            for s, n in old.items():
-                key = moves.get(s, s)
-                c.next[key] = max(n, c.next.get(key, 1))
+            old = [c for c in db.counters.list() if c.id.startswith("shot:")]
+            next_ = {}
 
-            if dict(c.next) != old:
-                self.film.writeText(rel, mc.to_json(c), by)
+            for c in old:
+                scene = c.id.removeprefix("shot:")
+                key = ft.shot_counter(moves.get(scene, scene))
+                next_[key] = max(c.next, next_.get(key, 1))
+
+            new = [mc.FilmCounter(id=k, next=n) for k, n in next_.items()]
+            db.counters.replace(old, new)
 
         return changed
 
