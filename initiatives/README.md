@@ -34,6 +34,8 @@ code: `../trelby.process.md` and a `CLAUDE.md` in each folder.
 
 16. **installer** — the writer installed on Windows like any other program, apart from this clone: native, without WSL or Docker, with update, return to an earlier version and uninstall (built 2026-12-20, version `2026.12.20`; closes when Rafael has installed it, `installer/installer.md`)
 
+17. **real-use** — the snags Rafael hits while writing his films, one task each (opened 2026-12-22 with two: annotations shown and edited by a double click, Find props offering new props checked; `real-use/real-use.md`)
+
 ## Plan from 2026-12-20 (proposed, waits for Rafael)
 
 On 2026-12-20 Rafael made the writer the project's main line: a healthy
