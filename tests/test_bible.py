@@ -6,11 +6,15 @@ import os
 import shutil
 from pathlib import Path
 
+import subprocess
+import sys
+
 import pytest
 
 import tests.u as u
 import trelby.bible as bible
 import trelby.film as film
+import trelby.merge as merge
 import mocap_contracts as mc
 from mocap_contracts import db as cdb
 from mocap_contracts import film_tables as ft
@@ -283,24 +287,78 @@ def test_writes_are_told_in_the_database_history(tmp_path):
     assert b.film.changes() == b.film.db.history.list()
 
 
-def test_a_record_changed_by_the_storyboarder_is_not_overwritten(tmp_path):
+# a second process saves a look value as the storyboarder
+# (writer-storage/6)
+def storyboarderSets(root, rid, field, text):
+    code = (
+        "import sys; import mocap_contracts as mc; from mocap_contracts import db\n"
+        "d = db.open(sys.argv[1], program='storyboarder')\n"
+        "row = next(r for r in d.bible_looks.list() if r.item == sys.argv[2] and r.value.field == sys.argv[3])\n"
+        "new = mc.BibleLookValue(); new.CopyFrom(row); new.value.text = sys.argv[4]\n"
+        "with d.group(by='creator'): d.bible_looks.update(new, seen=row)\n"
+    )
+    subprocess.run([sys.executable, "-c", code, str(root / mc.film.WORKFLOW_FILE), rid, field, text],
+                   check=True, env={**os.environ, "PYTHONPATH": os.pathsep.join(sys.path)})
+
+
+def colored(tmp_path):
     b = newBible(tmp_path)
     cup = b.create("prop", "Cup")
     b.setValues(cup, "look.color", ["red"], "creator-approved", "decision", "creator")
+    b.setValues(cup, "look.material", ["clay"], "creator-approved", "decision", "creator")
+    storyboarderSets(tmp_path, cup.id, "look.color", "green")
 
-    with cdb.open(tmp_path / mc.film.WORKFLOW_FILE, program="storyboarder") as db:
-        (row,) = db.bible_looks.list()
-        new = mc.BibleLookValue()
-        new.CopyFrom(row)
-        new.value.text = "green"
+    return b, cup
 
-        with db.group(by="creator"):
-            db.bible_looks.update(new, seen=row)
 
-    with pytest.raises(mc.errors.StaleRecord):
+def test_a_value_the_storyboarder_changed_stays_when_the_writer_saves_another(tmp_path):
+    b, cup = colored(tmp_path)
+    b.setValues(cup, "look.material", ["glass"], "creator-approved", "decision", "creator")
+    c = reopen(b)
+
+    assert [v.text for v in c.get(cup.id).msg.values] == ["green", "glass"]
+    assert b.refresh() == {cup.id} and [v.text for v in cup.msg.values] == ["green", "glass"]
+
+
+def test_the_same_value_changed_in_both_asks_the_creator(tmp_path):
+    b, cup = colored(tmp_path)
+
+    with pytest.raises(merge.Conflict) as e:
         b.setValues(cup, "look.color", ["blue"], "creator-approved", "decision", "creator")
 
-    assert [v.text for v in reopen(b).get(cup.id).msg.values] == ["green"]
+    (mine, theirs), = e.value.conflicts
+    assert (mine.value.text, theirs.value.text) == ("blue", "green")
+    assert [v.text for v in reopen(b).get(cup.id).msg.values] == ["green", "clay"]
+
+    asked = []
+    b.ask = lambda what, conflicts: asked.append(what) or "mine"
+    b.setValues(cup, "look.color", ["blue"], "creator-approved", "decision", "creator")
+
+    assert asked == ["Cup"] and [v.text for v in reopen(b).get(cup.id).msg.values] == ["clay", "blue"]
+    assert [v.text for v in cup.msg.values] == ["clay", "blue"]
+
+
+def test_theirs_keeps_the_storyboarders_value(tmp_path):
+    b, cup = colored(tmp_path)
+    b.ask = lambda what, conflicts: "theirs"
+    b.setValues(cup, "look.color", ["blue"], "creator-approved", "decision", "creator")
+
+    assert [v.text for v in reopen(b).get(cup.id).msg.values] == ["green", "clay"]
+
+
+def test_refresh_reads_what_the_storyboarder_changed_into_the_same_item(tmp_path):
+    b = newBible(tmp_path)
+    cup = b.create("prop", "Cup")
+    b.create("prop", "Plate")
+    b.setValues(cup, "look.color", ["red"], "creator-approved", "decision", "creator")
+
+    assert b.refresh() == set()
+
+    storyboarderSets(tmp_path, cup.id, "look.color", "green")
+
+    assert b.film.db.changed()
+    assert b.refresh() == {cup.id}
+    assert b.get(cup.id) is cup and [v.text for v in cup.msg.values] == ["green"]
 
 
 # the done-when of writer-storage/2: a film edited in the writer exports

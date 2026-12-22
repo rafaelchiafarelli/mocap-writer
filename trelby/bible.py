@@ -22,9 +22,11 @@ from pathlib import Path
 import mocap_contracts as mc
 from mocap_contracts import bible as cb
 from mocap_contracts import film as cf
+from mocap_contracts import errors
 from mocap_contracts import film_tables as ft
 
 import trelby.film as film
+import trelby.merge as merge
 import trelby.relink as relink
 
 MAPS = cb.MAPS
@@ -88,6 +90,11 @@ class Bible:
 
         # words marked "not a prop" for the whole film
         self.notProps = []
+
+        # ask(what, conflicts) -> "mine", "theirs" or None (keep nothing,
+        # raise merge.Conflict): set by the window to ask the creator when
+        # another program changed the same values (writer-storage/6)
+        self.ask = None
 
         self.load()
 
@@ -346,13 +353,108 @@ class Bible:
     # none), in one group; seen follows once it is saved
     def write(self, wanted, by):
         old = [r for rid in wanted for r in self.seen.get(rid, [])]
-        self.film.replaceRows(old, [r for rows in wanted.values() for r in rows], self.who(by))
+
+        try:
+            self.film.replaceRows(old, [r for rows in wanted.values() for r in rows], self.who(by))
+        except errors.StaleRecord:
+            # another program saved some of these records since they were
+            # read (writer-storage/6): what this one changed goes onto them
+            wanted = self.mergeOnto(wanted, by)
 
         for rid, rows in wanted.items():
             if rows:
                 self.seen[rid] = rows
             else:
                 self.seen.pop(rid, None)
+
+    # save wanted onto the records as they are now (merge.mergeRows), asking
+    # (self.ask) when both changed the same records; returns the records
+    # saved, by id, and puts them into the items
+    def mergeOnto(self, wanted, by):
+        for _try in range(5):
+            now = {rid: self.currentRows(rid) for rid in wanted}
+            saved, oldAll, newAll = {}, [], []
+
+            for rid, rows in wanted.items():
+                out, conflicts = merge.mergeRows(self.seen.get(rid, []), rows, now[rid])
+
+                if conflicts:
+                    it = self.items.get(rid)
+                    choice = self.ask(it.name if it else rid, conflicts) if self.ask else None
+
+                    if choice is None:
+                        raise merge.Conflict(it.name if it else rid, conflicts)
+
+                    out = merge.resolve(out, conflicts, choice)
+
+                saved[rid] = out
+                oldAll += now[rid]
+                newAll += out
+
+            try:
+                self.film.replaceRows(oldAll, newAll, self.who(by))
+            except errors.StaleRecord:
+                continue
+
+            for rid, rows in saved.items():
+                self.putRows(rid, rows)
+
+            return saved
+
+        raise errors.StaleRecord(_("The records kept changing in another program; try again."), None)
+
+    # the records of item rid in the database now
+    def currentRows(self, rid):
+        db = self.database()
+        entry = db.bible_entries.read(rid)
+        out = [entry] if entry is not None else []
+
+        for t in (db.bible_story, db.bible_looks, db.bible_links):
+            out += [r for r in t.list() if r.item == rid]
+
+        return out
+
+    # an item becomes what its records rows say (none: it is gone)
+    def putRows(self, rid, rows):
+        entry = next((r for r in rows if r.DESCRIPTOR.name == "BibleEntry"), None)
+        it = self.items.get(rid)
+
+        if entry is None or it is None:
+            return
+
+        others = [r for r in rows if r.DESCRIPTOR.name != "BibleEntry"]
+        links = [r for r in others if r.DESCRIPTOR.name == "BibleSceneLink"]
+        values = [r for r in others if r.DESCRIPTOR.name != "BibleSceneLink"]
+        it.msg.CopyFrom(ft.join_item(entry, values, links))
+
+        if entry.HasField("folder"):
+            it.folder = entry.folder
+
+    # read again what another program changed (writer-storage/6): items
+    # keep their Item, so the panel and the form hold the same objects.
+    # returns the ids that changed, came or went, and "not-props" if the
+    # words changed; the film's problems are not listed again.
+    def refresh(self):
+        oldSeen, oldItems, oldWords = self.seen, self.items, self.seenWords
+        problems = list(self.film.problems)
+        self.load()
+        self.film.problems[:] = problems
+        changed = {
+            rid for rid in oldSeen.keys() | self.seen.keys()
+            if sorted(oldSeen.get(rid, []), key=merge.key) != sorted(self.seen.get(rid, []), key=merge.key)
+        }
+
+        for rid, it in list(self.items.items()):
+            if rid in oldItems:
+                old = oldItems[rid]
+                old.msg = it.msg
+                old.folder = it.folder
+                self.items[rid] = old
+
+        if oldWords != self.seenWords:
+            changed.add(ft.NOT_PROPS)
+
+        return changed
 
     def database(self):
         return self.film.database()

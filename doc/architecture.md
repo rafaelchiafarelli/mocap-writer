@@ -406,13 +406,16 @@ Parts:
   storyboarder opens the same file): `BibleEntry` (with the item's
   folder), its story and look values and scene links. Each write is one
   group, passing the records as last read, so it never overwrites another
-  program's change (`StaleRecord`). The item's folder
+  program's change (`StaleRecord`): it is merged instead, keeping what
+  only the other program changed, and a value both changed is asked
+  (Keep mine / Keep the storyboard's). Every 2 s each open film reads
+  what another program saved, and the panel and open item follow. The item's folder
   `bible/<map>/<slug>/`, child items nested in their parent's, holds its
   photos and plans. Values carry a state
   (`script-stated`, `creator-approved`, `proposal`, `tbd`), a source and
   an author; fields come from the approved catalog. Files:
-  `trelby/bible.py`, `trelby/film.py`, `trelby/bibleedit.py`,
-  `mocap_contracts/catalog/bible-v1.json`. Hands items and their scene
+  `trelby/bible.py`, `trelby/merge.py`, `trelby/film.py`,
+  `trelby/bibleedit.py`, `mocap_contracts/catalog/bible-v1.json`. Hands items and their scene
   links to the panel, the scene index and the review view.
 - **History** — the database tells every change of a record in
   `RecordChange` (who, when, the record before and after), in the same

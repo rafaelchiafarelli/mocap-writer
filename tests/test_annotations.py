@@ -263,3 +263,59 @@ def test_annotations_are_in_the_database_not_in_files(tmp_path):
     assert [r.id for r in an.film.db.shot_marks.list()] == [s.id]
     assert [(h.table, h.by) for h in an.film.db.history.list()] == [
         ("ScriptNote", "creator"), ("ShotMark", "creator"), ("ShotPicture", "creator")]
+
+
+def boardSets(root, sid, **columns):
+    from mocap_contracts import db as cdb
+
+    with cdb.open(root / mc.film.WORKFLOW_FILE, program="storyboarder") as db:
+        row = db.shot_pictures.read(sid)
+        new = mc.ShotPicture()
+        new.CopyFrom(row)
+
+        for k, v in columns.items():
+            setattr(new, k, v)
+
+        with db.group(by="creator"):
+            db.shot_pictures.update(new, seen=row)
+
+
+# writer-storage/6: both changed the shot's size; the creator decides
+def test_a_shot_size_changed_in_both_asks(tmp_path):
+    import trelby.merge as merge
+
+    an, sp = setup(tmp_path)
+    size = mc.annotation.fields("shot")["framing.size"].options
+    s = an.add("shot", "1", 1)
+    s.values.append(shotValue("framing.size", size[0]))
+    an.save(s, "creator")
+    boardSets(tmp_path, s.id, framing_size=size[2], order=4)
+    s.values[0].text = size[1]
+
+    with pytest.raises(merge.Conflict):
+        an.save(s, "creator")
+
+    an.ask = lambda what, conflicts: "theirs"
+    an.save(s, "creator")
+    pic = an.film.db.shot_pictures.read(s.id)
+
+    assert (pic.framing_size, pic.order) == (size[2], 4)
+
+    boardSets(tmp_path, s.id, framing_size=size[3])
+    an.ask = lambda what, conflicts: "mine"
+    s.values[0].text = size[4]
+    an.save(s, "creator")
+
+    assert an.film.db.shot_pictures.read(s.id).framing_size == size[4]
+
+
+def test_refresh_reads_the_storyboarders_shot(tmp_path):
+    an, sp = setup(tmp_path)
+    s = an.add("shot", "1", 1)
+    t = an.add("note", "1", text="x")
+
+    assert an.refresh() == set()
+
+    boardSets(tmp_path, s.id, order=2)
+
+    assert an.refresh() == {s.id} and set(an.records) == {s.id, t.id}

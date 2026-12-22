@@ -1,7 +1,7 @@
 # tests — pytest suite for the screenplay model, import and reports
 
 **Role:** Unit tests that run without a display: they build `Screenplay`
-objects directly and never create the wx GUI. 502 tests.
+objects directly and never create the wx GUI. 508 tests.
 **Entry points:** `docker/test.sh [pytest args]` (the Mocap Studio way: runs
 `python -m pytest` in the `mocap-writer` image, `docker/test.sh:10-12`).
 **Inputs → Outputs:** `tests/fixtures/*` → pass/fail.
@@ -65,8 +65,11 @@ objects directly and never create the wx GUI. 502 tests.
   proposal, links, orphan / looping / loose records as problems, a film
   in files has no bible, a missing database does not open, the
   `mocap-contracts` `bible-v1` fixture put in the database, the
-  database's history with its authors, a look value the storyboarder
-  changed is not overwritten (`StaleRecord`), and an edited film that
+  database's history with its authors, saves merged with the
+  storyboarder's (writer-storage/6: a value it changed stays when the
+  writer saves another, the same value changed in both asks, `theirs`
+  keeps its value, `refresh` reads its change into the same item),
+  and an edited film that
   exports back to the old writer's `item.json` and `not-props.json`.
   `put` writes records straight into the database, as another program. The bible panel needs a display:
   checked through the real window (tree, New, Rename, move, View → Bible,
@@ -176,7 +179,8 @@ objects directly and never create the wx GUI. 502 tests.
   numbers never reused, renamed scenes, the anchor of a selection; in the
   database (writer-storage/3): no files, the history by author, and a
   shot whose order, pose and lens the storyboarder changed keeps them
-  when the writer saves its text and size. The
+  when the writer saves its text and size; a size changed in both asks,
+  and `refresh` reads the storyboarder's shot (writer-storage/6). The
   menus, painting and save checked through the real window (2026-10-30).
 - `test_acts.py` — acts (story-structure/acts): the Act break is not in
   the PDF, the text after it moves up, the pagination still counts it,
@@ -303,7 +307,9 @@ objects directly and never create the wx GUI. 502 tests.
   finds its own film, a root opened again replaced (its database closed); tab switches (fake
   frame) show each tab's film, bible and annotations, and a script of no
   film none; a save of a tab that is not the current one renames its own
-  film's records only. The real window checked with copies of two films
+  film's records only; the window's conflict question reaches each film's
+  bible and annotations and `OpenFilm.refresh` tells what another program
+  saved (writer-storage/6). The real window checked with copies of two films
   (2026-10-31).
 - `test_autosave.py` — safe-writing/autosave/1: a copy's name per
   script (same name, other folder: another copy), untitled keys; write
