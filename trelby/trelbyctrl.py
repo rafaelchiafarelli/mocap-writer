@@ -947,9 +947,24 @@ class MyCtrl(wx.Control):
         pos = event.GetPosition()
         line, col = self.gd.vm.pos2linecol(self, pos.x, pos.y)
 
-        if line is not None:
+        if line is not None and not self.annotationsClicked(line, col):
             self.multiClick(line, col, True)
             self.updateScreen()
+
+    # a double click on text shown as annotated opens those annotations
+    # (real-use/snags/1); True if there were any
+    def annotationsClicked(self, line, col):
+        of = self.openFilm()
+
+        if not self.annotationPlaces or of is None:
+            return False
+
+        ids = [rid for rid in of.annotations.at(self.annotationPlaces, line, col) if rid in of.annotations.records]
+
+        if ids:
+            self.gd.mainFrame.annotationsClicked(ids)
+
+        return bool(ids)
 
     # a second click selects the word under the pointer, a third and more
     # the whole element

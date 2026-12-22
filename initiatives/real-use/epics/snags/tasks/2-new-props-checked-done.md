@@ -24,3 +24,9 @@ props).
 **Done when:** a test that the dialog is given every line as checked (the
 `choose` call, with `wx.MultiChoiceDialog` stubbed); checked by Rafael in the
 installed writer.
+
+## Done (2026-12-22)
+
+- `OnFindProps` checks every line; the dialog says "Uncheck what is not a prop". What is left unchecked is still offered as "not a prop". Find characters, Link scenes to sets and Review all… unchanged.
+- Docs: `trelby/CLAUDE.md`, both architecture pages (the Find props trace), `tests/CLAUDE.md`.
+- Tests: Docker 523 passed; Windows 522 passed, 1 skipped. The dialog itself is for Rafael in the installed writer.
